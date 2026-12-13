@@ -363,6 +363,11 @@ input[type=range] { accent-color: var(--accent); width: 100%; }
 .emoji-pick { display: flex; flex-wrap: wrap; gap: 6px; }
 .emoji-pick button { width: 42px; height: 42px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); font-size: 20px; }
 .emoji-pick button.on { border-color: var(--accent); background: var(--accent-dim); }
+.emoji-custom-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.emoji-custom-row .input { flex: 1; }
+.emoji-preview { width: 48px; height: 48px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--accent); display: grid; place-items: center; font-size: 26px; flex-shrink: 0; }
+button.emoji { cursor: pointer; transition: transform .15s; }
+button.emoji:active { transform: scale(.9); }
 
 .toast {
   position: fixed; z-index: 120; left: 50%; bottom: 100px; transform: translate(-50%, 20px);
@@ -854,7 +859,7 @@ function renderHome() {
 function habitRow(h) {
   const on = !!h.done[todayKey()];
   return `<div class="row ${on ? 'done' : ''}">
-    <span class="emoji">${h.emoji}</span>
+    <span class="emoji">${esc(h.emoji)}</span>
     <div class="grow"><div class="t">${esc(h.name)}</div></div>
     <button class="check ${on ? 'on' : ''}" data-habit="${h.id}" aria-label="Marcar ${esc(h.name)}">${icon('check')}</button>
   </div>`;
@@ -928,7 +933,7 @@ function renderHabits() {
     const total = Object.keys(h.done).length;
     return `<div class="card habit-card">
       <div class="top">
-        <span class="emoji">${h.emoji}</span>
+        <button class="emoji" data-edit-emoji="${h.id}" aria-label="Trocar ícone" title="Trocar ícone">${esc(h.emoji)}</button>
         <div style="min-width:0">
           <div class="name">${esc(h.name)}</div>
           <div class="streak ${s ? '' : 'off'}">🔥 ${s} ${s === 1 ? 'dia' : 'dias'} · ${total} no total</div>
@@ -1092,23 +1097,70 @@ function sheetTask() {
   });
 }
 
+/* Escolha de ícone: lista pronta + campo para colar ou digitar QUALQUER emoji */
+function firstEmoji(text) {
+  const t = text.trim();
+  if (!t) return '';
+  if (window.Intl && Intl.Segmenter) {
+    const seg = new Intl.Segmenter('pt-BR', { granularity: 'grapheme' }).segment(t)[Symbol.iterator]().next();
+    return seg.value ? seg.value.segment : '';
+  }
+  return Array.from(t)[0];
+}
+function emojiPickerHTML(current) {
+  const inList = EMOJIS.includes(current);
+  return `<div class="emoji-pick">${EMOJIS.map(e => `<button type="button" class="${e === current ? 'on' : ''}" data-e="${e}">${e}</button>`).join('')}</div>
+    <div class="emoji-custom-row">
+      <span class="emoji-preview" id="emoji-preview">${esc(current)}</span>
+      <input class="input" id="emoji-custom" placeholder="Ou digite/cole qualquer emoji" autocomplete="off" value="${inList ? '' : esc(current)}">
+    </div>`;
+}
+function wireEmojiPicker(onPick) {
+  const buttons = document.querySelectorAll('#sheet .emoji-pick button');
+  const preview = $('#emoji-preview');
+  const custom = $('#emoji-custom');
+  buttons.forEach(b => b.onclick = () => {
+    buttons.forEach(x => x.classList.toggle('on', x === b));
+    custom.value = '';
+    preview.textContent = b.dataset.e;
+    onPick(b.dataset.e);
+  });
+  custom.addEventListener('input', () => {
+    const e = firstEmoji(custom.value);
+    if (!e) return;
+    buttons.forEach(x => x.classList.toggle('on', x.dataset.e === e));
+    preview.textContent = e;
+    onPick(e);
+  });
+}
+
 function sheetHabit() {
   let chosen = EMOJIS[0];
   openSheet(`<h3>Novo hábito</h3>
     <form id="f-habit">
       <div class="field"><label for="hb-name">Nome</label><input class="input" id="hb-name" placeholder="Ex.: Meditar 10 min" maxlength="40" required autocomplete="off"></div>
-      <div class="field"><label>Ícone</label><div class="emoji-pick">${EMOJIS.map((e, i) => `<button type="button" class="${i ? '' : 'on'}" data-e="${e}">${e}</button>`).join('')}</div></div>
+      <div class="field"><label>Ícone</label>${emojiPickerHTML(chosen)}</div>
       <button class="btn primary" type="submit">Criar hábito</button>
     </form>`, () => {
     setTimeout(() => $('#hb-name').focus(), 300);
-    document.querySelectorAll('.emoji-pick button').forEach(b => b.onclick = () => {
-      chosen = b.dataset.e;
-      document.querySelectorAll('.emoji-pick button').forEach(x => x.classList.toggle('on', x === b));
-    });
+    wireEmojiPicker(e => { chosen = e; });
     $('#f-habit').onsubmit = e => {
       e.preventDefault();
       state.habits.push({ id: uid(), u: stamp(), name: $('#hb-name').value.trim(), emoji: chosen, done: {}, created: todayKey() });
       save(); closeSheet(); render(); toast('Hábito criado');
+    };
+  });
+}
+
+function sheetHabitEmoji(h) {
+  let chosen = h.emoji;
+  openSheet(`<h3>Ícone de "${esc(h.name)}"</h3>
+    ${emojiPickerHTML(chosen)}
+    <button class="btn primary" id="emoji-save" style="margin-top:16px">Salvar ícone</button>`, () => {
+    wireEmojiPicker(e => { chosen = e; });
+    $('#emoji-save').onclick = () => {
+      h.emoji = chosen; touch(h);
+      save(); closeSheet(); render(); toast('Ícone trocado');
     };
   });
 }
@@ -1129,6 +1181,7 @@ document.addEventListener('click', e => {
   const tk = todayKey();
 
   if (d.open) { openByType(d.open); return; }
+  if (d.editEmoji) { const h = state.habits.find(x => x.id === d.editEmoji); if (h) sheetHabitEmoji(h); return; }
 
   if (d.habit) {
     const h = state.habits.find(x => x.id === d.habit);
