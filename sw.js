@@ -1,22 +1,63 @@
-/* Deixa o Brain abrir sem internet. Muda VERSAO sempre que atualizar os arquivos. */
-const VERSAO = 'brain-v63';
-const ARQUIVOS = ['./', 'index.html', 'financas.html', 'tarefas.html', 'rotina.html', 'jornada.html', 'estudos.html',
-  'base.css', 'nav.js', 'texto.js', 'prefs.js', 'coach.js', 'ia.js', 'notif.js', 'consultor.js', 'ordem.js', 'anexo.js', 'toque.js', 'animar.js', 'celebrar.js', 'agenda.js', 'estudos.js', 'tarefas.js', 'onboarding.js', 'boasvindas.html', 'leitor.js', 'categorias.js', 'cofre.js', 'jogo.js', 'jogo-ui.js', 'mascote.js', 'tour.js', 'bloqueio.js', 'api-local.js', 'manifest.webmanifest', 'fonts/ibm-plex-sans-latin-400-normal.woff2', 'fonts/ibm-plex-sans-latin-500-normal.woff2', 'fonts/ibm-plex-sans-latin-600-normal.woff2', 'fonts/fraunces-latin-500-normal.woff2',
-  'icon-192.png', 'icon-512.png', 'icon-180.png'];
+/* Service worker do Brain: deixa o app abrir rápido e funcionar sem internet.
+   As páginas sempre tentam a internet primeiro, então atualizações no GitHub chegam sozinhas. */
+const CACHE = 'brain-v1';
+const SHELL = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './icon-192.png',
+  './icon-512.png',
+  './icon-maskable-512.png',
+  './apple-touch-icon.png',
+];
 
-self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSAO).then((c) => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
+self.addEventListener('install', event => {
+  event.waitUntil(
+    caches.open(CACHE)
+      .then(cache => Promise.all(SHELL.map(url => cache.add(url).catch(() => null))))
+      .then(() => self.skipWaiting())
+  );
 });
-self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSAO).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
 });
-// Internet primeiro (pega atualizações); se falhar, usa o que está guardado.
-self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(
-    fetch(e.request).then((r) => {
-      if (r.ok) { const copia = r.clone(); caches.open(VERSAO).then((c) => c.put(e.request, copia)); }
-      return r;
-    }).catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || caches.match('index.html')))
+
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  // Worker do Cloudflare, Pluggy, fontes etc.: direto pela internet, nunca do cache
+  if (url.origin !== self.location.origin) return;
+
+  // páginas: internet primeiro, cache se estiver offline
+  if (req.mode === 'navigate' || req.destination === 'document') {
+    event.respondWith(
+      fetch(req)
+        .then(res => {
+          const copy = res.clone();
+          caches.open(CACHE).then(c => c.put('./index.html', copy));
+          return res;
+        })
+        .catch(() => caches.match('./index.html').then(r => r || caches.match('./')))
+    );
+    return;
+  }
+
+  // ícones e manifesto: cache, atualizando por trás
+  event.respondWith(
+    caches.match(req).then(cached => {
+      const fresh = fetch(req)
+        .then(res => {
+          if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+          return res;
+        })
+        .catch(() => cached);
+      return cached || fresh;
+    })
   );
 });
