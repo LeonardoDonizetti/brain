@@ -554,9 +554,10 @@ input[type=range] { accent-color: var(--accent); width: 100%; }
         <button class="btn primary" id="cfg-save">Salvar</button>
       </div>
       <div class="card">
-        <div class="card-title" style="margin-bottom:6px">Banco (Open Finance)</div>
-        <p class="card-sub" style="margin-bottom:14px">Liga o app ao seu Worker no Cloudflare, que busca os dados na Pluggy.</p>
+        <div class="card-title" style="margin-bottom:6px">Banco e nuvem</div>
+        <p class="card-sub" style="margin-bottom:14px">Liga o app ao seu Worker no Cloudflare: ele busca os dados na Pluggy e guarda seus hábitos, tarefas e lançamentos para sincronizar PC e celular.</p>
         <div class="status-box" id="bk-status">Não conectado.</div>
+        <div class="status-box" id="cloud-status">Sincronização entre aparelhos: desligada.</div>
         <div class="field"><label for="bk-url">Endereço do Worker</label><input class="input" id="bk-url" placeholder="https://brain-api.seu-nome.workers.dev" autocomplete="off" spellcheck="false"></div>
         <div class="field"><label for="bk-token">Token de acesso (o mesmo APP_TOKEN do Cloudflare)</label>
           <div class="input-row"><input class="input" id="bk-token" type="password" autocomplete="off" spellcheck="false"><button class="btn" id="bk-gen" type="button">Gerar</button></div>
@@ -683,9 +684,17 @@ function load() {
   } catch (e) { /* sem acesso ao armazenamento */ }
   return demoData();
 }
-function save() {
+function saveLocal() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
 }
+function save() {
+  saveLocal();
+  if (typeof schedulePush === 'function') schedulePush();
+}
+/* marca quando cada item mudou (para juntar PC e celular sem perder nada) */
+const stamp = () => Date.now();
+function touch(item) { item.u = stamp(); return item; }
+function tomb(id) { state.deleted = state.deleted || {}; state.deleted[id] = stamp(); }
 
 /* Dados de exemplo para o app não começar vazio */
 function demoData() {
@@ -951,15 +960,33 @@ function renderTasks() {
 }
 
 /* ----- Configurações ----- */
+/* Rascunho dos campos: o que você digita fica guardado na hora,
+   mesmo se sair do app para copiar o token ou se a página recarregar */
+const DRAFT_KEY = 'brain-cfg-draft';
+function cfgDraft() { try { return JSON.parse(localStorage.getItem(DRAFT_KEY)) || {}; } catch (e) { return {}; } }
+function setCfgDraft(d) { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)); } catch (e) {} }
+function clearCfgDraft(keys) { const d = cfgDraft(); keys.forEach(k => delete d[k]); setCfgDraft(d); }
+document.querySelectorAll('#page-config input:not([type=file])').forEach(el => {
+  el.addEventListener('input', () => { const d = cfgDraft(); d[el.id] = el.value; setCfgDraft(d); });
+});
+
 function renderConfig() {
-  $('#cfg-name').value = state.name;
-  $('#cfg-goal').value = state.goal.title;
-  $('#cfg-goal-sub').value = state.goal.sub;
-  $('#cfg-goal-pct').value = state.goal.pct;
-  $('#cfg-pct-label').textContent = state.goal.pct + '%';
+  renderCloudStatus();
+  const draft = cfgDraft();
+  // preenche um campo só se você não estiver digitando nele e se não houver rascunho
+  const fill = (id, value) => {
+    const el = $('#' + id);
+    if (el === document.activeElement) return;
+    el.value = id in draft ? draft[id] : value;
+  };
+  fill('cfg-name', state.name);
+  fill('cfg-goal', state.goal.title);
+  fill('cfg-goal-sub', state.goal.sub);
+  fill('cfg-goal-pct', state.goal.pct);
+  $('#cfg-pct-label').textContent = $('#cfg-goal-pct').value + '%';
   const cfg = bankCfg();
-  $('#bk-url').value = cfg.url || '';
-  $('#bk-token').value = cfg.token || '';
+  fill('bk-url', cfg.url || '');
+  fill('bk-token', cfg.token || '');
   const box = $('#bk-status');
   const st = bankStatus();
   box.className = 'status-box' + (st.level === 'ok' ? ' ok' : st.level === 'err' ? ' err' : '');
@@ -981,8 +1008,13 @@ function render() {
   ({ inicio: renderHome, financas: renderFinance, habitos: renderHabits, tarefas: renderTasks, config: renderConfig })[r]();
 }
 window.addEventListener('hashchange', () => { render(); scrollTo({ top: 0 }); });
-let resizeT;
-window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(render, 200); });
+let resizeT, lastWidth = window.innerWidth;
+window.addEventListener('resize', () => {
+  // o teclado do celular muda só a altura: nesse caso não redesenha nada
+  if (window.innerWidth === lastWidth) return;
+  lastWidth = window.innerWidth;
+  clearTimeout(resizeT); resizeT = setTimeout(render, 200);
+});
 
 /* =========================================================
    FOLHA DE ADICIONAR
@@ -1036,7 +1068,7 @@ function sheetTx(type) {
       e.preventDefault();
       const amount = parseFloat($('#tx-amount').value.replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
       if (!amount || amount <= 0) { toast('Digite um valor válido'); return; }
-      state.tx.push({ id: uid(), type, amount: Math.round(amount * 100) / 100, desc: $('#tx-desc').value.trim(), cat: $('#tx-cat').value, date: $('#tx-date').value });
+      state.tx.push({ id: uid(), u: stamp(), type, amount: Math.round(amount * 100) / 100, desc: $('#tx-desc').value.trim(), cat: $('#tx-cat').value, date: $('#tx-date').value });
       save(); closeSheet(); render(); toast(type === 'in' ? 'Receita salva' : 'Gasto salvo');
     };
   });
@@ -1054,7 +1086,7 @@ function sheetTask() {
     setTimeout(() => $('#tk-title').focus(), 300);
     $('#f-task').onsubmit = e => {
       e.preventDefault();
-      state.tasks.push({ id: uid(), title: $('#tk-title').value.trim(), date: $('#tk-date').value, prio: $('#tk-prio').value, done: false });
+      state.tasks.push({ id: uid(), u: stamp(), title: $('#tk-title').value.trim(), date: $('#tk-date').value, prio: $('#tk-prio').value, done: false });
       save(); closeSheet(); render(); toast('Tarefa criada');
     };
   });
@@ -1075,7 +1107,7 @@ function sheetHabit() {
     });
     $('#f-habit').onsubmit = e => {
       e.preventDefault();
-      state.habits.push({ id: uid(), name: $('#hb-name').value.trim(), emoji: chosen, done: {}, created: todayKey() });
+      state.habits.push({ id: uid(), u: stamp(), name: $('#hb-name').value.trim(), emoji: chosen, done: {}, created: todayKey() });
       save(); closeSheet(); render(); toast('Hábito criado');
     };
   });
@@ -1101,20 +1133,21 @@ document.addEventListener('click', e => {
   if (d.habit) {
     const h = state.habits.find(x => x.id === d.habit);
     if (h.done[tk]) delete h.done[tk]; else { h.done[tk] = true; toast('Boa! 🔥'); }
+    touch(h);
     save(); render(); return;
   }
   if (d.task) {
     const t = state.tasks.find(x => x.id === d.task);
-    t.done = !t.done; t.doneAt = t.done ? tk : null;
+    t.done = !t.done; t.doneAt = t.done ? tk : null; touch(t);
     if (t.done) toast('Tarefa concluída ✓');
     save(); render(); return;
   }
-  if (d.delTask) { state.tasks = state.tasks.filter(x => x.id !== d.delTask); save(); render(); toast('Tarefa apagada'); return; }
-  if (d.delTx) { state.tx = state.tx.filter(x => x.id !== d.delTx); save(); render(); toast('Lançamento apagado'); return; }
+  if (d.delTask) { tomb(d.delTask); state.tasks = state.tasks.filter(x => x.id !== d.delTask); save(); render(); toast('Tarefa apagada'); return; }
+  if (d.delTx) { tomb(d.delTx); state.tx = state.tx.filter(x => x.id !== d.delTx); save(); render(); toast('Lançamento apagado'); return; }
   if (d.delHabit) {
     const h = state.habits.find(x => x.id === d.delHabit);
     if (confirm(`Apagar o hábito "${h.name}" e todo o histórico dele?`)) {
-      state.habits = state.habits.filter(x => x.id !== d.delHabit); save(); render();
+      tomb(d.delHabit); state.habits = state.habits.filter(x => x.id !== d.delHabit); save(); render();
     }
     return;
   }
@@ -1136,6 +1169,8 @@ $('#cfg-goal-pct').addEventListener('input', e => $('#cfg-pct-label').textConten
 $('#cfg-save').addEventListener('click', () => {
   state.name = $('#cfg-name').value.trim();
   state.goal = { title: $('#cfg-goal').value.trim() || 'Minha meta', sub: $('#cfg-goal-sub').value.trim(), pct: +$('#cfg-goal-pct').value };
+  state.metaU = stamp();
+  clearCfgDraft(['cfg-name', 'cfg-goal', 'cfg-goal-sub', 'cfg-goal-pct']);
   save(); toast('Salvo');
 });
 $('#cfg-export').addEventListener('click', () => {
@@ -1154,8 +1189,16 @@ $('#cfg-import').addEventListener('change', e => {
     try {
       const data = JSON.parse(r.result);
       if (!data.habits || !data.tx || !data.tasks) throw new Error();
+      // o backup vira a versão oficial: o que não está nele é apagado também na nuvem
+      const keep = new Set([...data.habits, ...data.tasks, ...data.tx].map(x => x.id));
+      const gone = [...state.habits, ...state.tasks, ...state.tx].filter(x => !keep.has(x.id));
+      const prevDeleted = state.deleted || {};
       state = data;
       state.bank = state.bank || { accounts: [], items: [], lastSync: null, lastError: null };
+      state.deleted = { ...prevDeleted, ...(data.deleted || {}) };
+      gone.forEach(x => tomb(x.id));
+      [...state.habits, ...state.tasks, ...state.tx].forEach(touch);
+      state.metaU = stamp();
       save(); render(); toast('Backup importado');
     } catch { toast('Arquivo inválido'); }
   };
@@ -1164,6 +1207,7 @@ $('#cfg-import').addEventListener('change', e => {
 });
 $('#cfg-clear-demo').addEventListener('click', () => {
   if (!confirm('Apagar os hábitos, gastos e tarefas de exemplo?')) return;
+  [...state.habits, ...state.tx, ...state.tasks].filter(x => x.demo).forEach(x => tomb(x.id));
   state.habits = state.habits.filter(x => !x.demo);
   state.tx = state.tx.filter(x => !x.demo);
   state.tasks = state.tasks.filter(x => !x.demo);
@@ -1171,7 +1215,9 @@ $('#cfg-clear-demo').addEventListener('click', () => {
 });
 $('#cfg-reset').addEventListener('click', () => {
   if (!confirm('Apagar TODOS os seus dados? Isso não pode ser desfeito.')) return;
-  state = { name: state.name, goal: { title: 'Minha meta', sub: '', pct: 0 }, habits: [], tx: [], tasks: [], bank: { accounts: [], items: [], lastSync: null, lastError: null } };
+  [...state.habits, ...state.tx, ...state.tasks].forEach(x => tomb(x.id));
+  state = { name: state.name, goal: { title: 'Minha meta', sub: '', pct: 0 }, metaU: stamp(), habits: [], tx: [], tasks: [],
+    bank: { accounts: [], items: [], lastSync: null, lastError: null }, deleted: state.deleted };
   save(); renderConfig(); toast('Tudo apagado');
 });
 
@@ -1248,7 +1294,7 @@ async function syncBank(manual) {
     try {
       r = await fetch(cfg.url.replace(/\/+$/, '') + '/sync?from=' + from, { headers: { Authorization: 'Bearer ' + cfg.token } });
     } catch (e) {
-      throw new Error('Não consegui falar com o Worker. Confira o endereço e a variável ALLOWED_ORIGIN.');
+      throw new Error(await diagnoseWorker(cfg.url));
     }
     const data = await r.json().catch(() => ({}));
     if (r.status === 401) throw new Error('Token de acesso errado. Ele precisa ser igual ao APP_TOKEN do Cloudflare.');
@@ -1262,6 +1308,22 @@ async function syncBank(manual) {
     syncing = false;
     $('#btn-sync').classList.remove('spin');
     save(); render();
+  }
+}
+
+/* Descobre por que o Worker não respondeu e explica em português */
+async function diagnoseWorker(url) {
+  const base = url.replace(/\/+$/, '');
+  if (/\/sync$/i.test(base)) return 'Tire o "/sync" do final do endereço do Worker.';
+  if (!/\.workers\.dev$/i.test(new URL(base).hostname)) return 'O endereço do Worker deve terminar em .workers.dev';
+  if (!navigator.onLine) return 'Você está sem internet.';
+  if (location.protocol === 'file:') return 'Abra o Brain pelo link do GitHub Pages, não pelo arquivo baixado.';
+  try {
+    // "no-cors" chega no servidor mesmo sem permissão: se responder, o endereço está certo e o problema é o ALLOWED_ORIGIN
+    await fetch(base + '/', { mode: 'no-cors', cache: 'no-store' });
+    return `O Worker respondeu, mas bloqueou este site. No Cloudflare, deixe a variável ALLOWED_ORIGIN exatamente assim: ${location.origin} (depois clique em Deploy).`;
+  } catch (e) {
+    return 'Não encontrei o Worker nesse endereço. Abra o endereço no navegador: tem que aparecer {"ok":true}. Se não aparecer, confira se ele foi publicado (Deploy).';
   }
 }
 
@@ -1299,8 +1361,14 @@ function applySync(data) {
       pending: t.status === 'PENDING',
     };
     const old = existing.get(t.id);
-    if (old) Object.assign(old, entry, { cat: old.catEdited ? old.cat : entry.cat });
-    else { state.tx.push({ id: uid(), ...entry }); added++; }
+    if (old) {
+      const next = { ...old, ...entry, cat: old.catEdited ? old.cat : entry.cat };
+      const { u: _a, ...x } = old, { u: _b, ...y } = next;
+      if (JSON.stringify(x) !== JSON.stringify(y)) { Object.assign(old, next); touch(old); }
+    } else if (!(state.deleted || {})['b_' + t.id]) {
+      // id fixo vindo do banco: assim PC e celular não duplicam a mesma transação
+      state.tx.push({ id: 'b_' + t.id, u: stamp(), ...entry }); added++;
+    }
   }
   return added;
 }
@@ -1347,6 +1415,7 @@ $('#bk-gen').addEventListener('click', () => {
   const input = $('#bk-token');
   input.value = token;
   input.type = 'text';
+  { const d = cfgDraft(); d['bk-token'] = token; setCfgDraft(d); }
   navigator.clipboard?.writeText(token).then(() => toast('Token copiado'), () => toast('Token gerado'));
 });
 $('#bk-save').addEventListener('click', () => {
@@ -1355,18 +1424,127 @@ $('#bk-save').addEventListener('click', () => {
   if (!/^https:\/\/.+/.test(url)) { toast('O endereço precisa começar com https://'); return; }
   if (token.length < 20) { toast('Use um token com pelo menos 20 caracteres'); return; }
   setBankCfg({ url, token });
+  clearCfgDraft(['bk-url', 'bk-token']);
   $('#bk-token').type = 'password';
   state.bank.lastError = null;
-  syncBank(true).then(renderConfig);
+  cloudSync().then(() => syncBank(true)).then(renderConfig);
 });
 $('#bk-off').addEventListener('click', () => {
   if (!confirm('Desconectar o banco deste aparelho?')) return;
   const alsoTx = confirm('Apagar também os lançamentos que vieram do banco?\n\nOK = apagar · Cancelar = manter');
   setBankCfg({});
-  if (alsoTx) state.tx = state.tx.filter(t => !t.bankId);
+  clearCfgDraft(['bk-url', 'bk-token']);
+  if (alsoTx) { state.tx.filter(t => t.bankId).forEach(t => tomb(t.id)); state.tx = state.tx.filter(t => !t.bankId); }
   state.bank = { accounts: [], items: [], lastSync: null, lastError: null };
   save(); renderConfig(); toast('Banco desconectado');
 });
+
+/* =========================================================
+   NUVEM — sincroniza PC e celular pelo Worker (Cloudflare KV)
+   ========================================================= */
+const CLOUD_KEY = 'brain-cloud-meta';
+function cloudMeta() { try { return JSON.parse(localStorage.getItem(CLOUD_KEY)) || {}; } catch (e) { return {}; } }
+function setCloudMeta(m) { try { localStorage.setItem(CLOUD_KEY, JSON.stringify(m)); } catch (e) {} }
+let cloud = { status: 'off', msg: '' };
+let cloudBusy = false, cloudAgain = false, pushTimer = null;
+
+function cloudOn() { const c = bankCfg(); return !!(c.url && c.token); }
+function schedulePush() {
+  if (!cloudOn()) return;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(cloudSync, 1500);
+}
+
+/* Junta duas versões: em cada item vale a mudança mais recente; o que foi apagado continua apagado */
+function mergeStates(a, b) {
+  const deleted = { ...(a.deleted || {}) };
+  for (const [k, v] of Object.entries(b.deleted || {})) deleted[k] = Math.max(deleted[k] || 0, v);
+  const old = stamp() - 90 * 864e5;
+  for (const k in deleted) if (deleted[k] < old) delete deleted[k];
+  const list = (x = [], y = []) => {
+    const m = new Map();
+    for (const it of [...x, ...y]) {
+      const cur = m.get(it.id);
+      if (!cur || (it.u || 0) > (cur.u || 0)) m.set(it.id, it);
+    }
+    return [...m.values()].filter(it => !(deleted[it.id] && deleted[it.id] >= (it.u || 0)));
+  };
+  const meta = (b.metaU || 0) > (a.metaU || 0) ? b : a;
+  const bank = new Date(b.bank?.lastSync || 0) > new Date(a.bank?.lastSync || 0) ? b.bank : a.bank;
+  return {
+    name: meta.name, goal: meta.goal, metaU: meta.metaU || 0,
+    habits: list(a.habits, b.habits), tasks: list(a.tasks, b.tasks), tx: list(a.tx, b.tx),
+    bank: { ...(bank || { accounts: [], items: [], lastSync: null }), lastError: a.bank?.lastError ?? null },
+    deleted,
+  };
+}
+
+async function cloudFetch(method, body) {
+  const c = bankCfg();
+  return fetch(c.url.replace(/\/+$/, '') + '/data', {
+    method, cache: 'no-store',
+    headers: { Authorization: 'Bearer ' + c.token, 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+}
+
+async function cloudSync() {
+  if (!cloudOn()) return;
+  if (cloudBusy) { cloudAgain = true; return; }
+  cloudBusy = true;
+  try {
+    const r = await cloudFetch('GET');
+    if (r.status === 501) { cloud = { status: 'err', msg: 'Falta criar o KV no Cloudflare e ligar ao Worker com o nome BRAIN_KV.' }; return; }
+    if (r.status === 401) { cloud = { status: 'err', msg: 'Token de acesso errado.' }; return; }
+    if (!r.ok) { cloud = { status: 'err', msg: `Erro ${r.status} no Worker.` }; return; }
+    const remote = (await r.json()).data;
+    const meta = cloudMeta();
+    const before = JSON.stringify(state);
+    let next;
+    if (!remote) next = state;
+    else if (!meta.joined) {
+      const useCloud = confirm('Já existem dados do Brain na nuvem (de outro aparelho).\n\nOK = usar os dados da nuvem neste aparelho\nCancelar = juntar com os dados deste aparelho');
+      if (useCloud) {
+        // fica com a nuvem; do aparelho só aproveita o banco, se estiver mais atualizado
+        const newerBank = new Date(state.bank?.lastSync || 0) > new Date(remote.bank?.lastSync || 0) ? state.bank : remote.bank;
+        next = { ...remote, bank: newerBank, deleted: remote.deleted || {} };
+      } else next = mergeStates(state, remote);
+    } else next = mergeStates(state, remote);
+    setCloudMeta({ ...meta, joined: true });
+
+    state = next;
+    state.bank = state.bank || { accounts: [], items: [], lastSync: null, lastError: null };
+    saveLocal();
+    if (JSON.stringify(state) !== before) render();
+
+    // envia só se a nuvem estiver diferente do que temos
+    const canon = x => { const m = mergeStates(x, x); m.bank = { ...m.bank, lastError: null }; return JSON.stringify(m); };
+    if (!remote || canon(remote) !== canon(state)) {
+      const w = await cloudFetch('PUT', { data: state });
+      if (!w.ok) { cloud = { status: 'err', msg: `Não consegui salvar na nuvem (erro ${w.status}).` }; return; }
+    }
+    cloud = { status: 'ok', at: new Date().toISOString() };
+  } catch (e) {
+    cloud = { status: 'err', msg: navigator.onLine ? 'Não consegui falar com o Worker.' : 'Sem internet: salvo só neste aparelho por enquanto.' };
+  } finally {
+    cloudBusy = false;
+    renderCloudStatus();
+    if (cloudAgain) { cloudAgain = false; schedulePush(); }
+  }
+}
+
+function renderCloudStatus() {
+  const el = document.getElementById('cloud-status');
+  if (!el) return;
+  if (!cloudOn()) { el.className = 'status-box'; el.textContent = 'Sincronização entre aparelhos: desligada.'; return; }
+  if (cloud.status === 'ok') { el.className = 'status-box ok'; el.textContent = `Nuvem: sincronizado ${timeAgo(cloud.at)}`; return; }
+  if (cloud.status === 'err') { el.className = 'status-box err'; el.textContent = 'Nuvem: ' + cloud.msg; return; }
+  el.className = 'status-box'; el.textContent = 'Nuvem: conectando…';
+}
+
+// quando você volta para o app, puxa o que mudou no outro aparelho
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') cloudSync(); });
+window.addEventListener('online', () => cloudSync());
 
 /* Aviso rápido */
 let toastT;
@@ -1381,11 +1559,23 @@ function toast(msg) {
    ========================================================= */
 state = load();
 state.bank = state.bank || { accounts: [], items: [], lastSync: null, lastError: null };
-save();
+// transações do banco passam a usar o id do próprio banco (evita duplicar entre aparelhos)
+{
+  const seen = new Set();
+  state.tx = state.tx.filter(t => {
+    if (t.bankId) t.id = 'b_' + t.bankId;
+    if (seen.has(t.id)) return false;
+    seen.add(t.id); return true;
+  });
+}
+saveLocal();
 paintIcons();
 render();
-// sincroniza sozinho ao abrir, se a última vez foi há mais de 6 horas
-if (bankCfg().url && (!state.bank.lastSync || Date.now() - new Date(state.bank.lastSync) > 6 * 3600e3)) syncBank(false);
+// ao abrir: primeiro junta com a nuvem, depois atualiza o banco se faz mais de 6 horas
+(async () => {
+  await cloudSync();
+  if (bankCfg().url && (!state.bank.lastSync || Date.now() - new Date(state.bank.lastSync) > 6 * 3600e3)) syncBank(false);
+})();
 </script>
 </body>
 </html>
