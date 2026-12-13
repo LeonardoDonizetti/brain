@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0a0b0b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Brain">
 <title>Brain</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -43,7 +50,7 @@ body {
   padding-bottom: 110px;
   -webkit-font-smoothing: antialiased;
 }
-button, input, select { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; border: none; background: none; }
 a { color: inherit; text-decoration: none; }
 .hidden { display: none !important; }
@@ -297,6 +304,77 @@ main { max-width: 1100px; margin: 0 auto; padding: 20px; }
 .status-box.ok { color: var(--accent); background: var(--accent-dim); }
 .status-box.err { color: var(--red); background: var(--red-dim); }
 
+/* ===================== ROTINA ===================== */
+.rt-hero { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.rt-hero h2 { font-size: 30px; font-weight: 800; letter-spacing: -0.03em; color: var(--accent); margin: 4px 0 2px; }
+.rt-hero p { color: #b9c7c1; font-size: 14px; text-transform: capitalize; }
+.ring { position: relative; width: 92px; height: 92px; flex-shrink: 0; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring .center { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+.ring .center b { font-size: 20px; font-weight: 800; display: block; line-height: 1; }
+.ring .center small { font-size: 10px; color: var(--muted); }
+.rt-grid > #rt-morning { order: 1; } .rt-grid > #rt-blocks { order: 2; } .rt-grid > #rt-night { order: 3; }
+.rt-grid > #rt-ren { order: 4; } .rt-grid > #rt-rate { order: 5; }
+.head-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+.btn.sm { padding: 8px 12px; font-size: 13px; border-radius: 10px; }
+.btn.sm.accent { background: var(--accent); color: #04140f; border: none; }
+.btn.sm svg { width: 13px; height: 13px; fill: currentColor; }
+.icon-sm { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); }
+.icon-sm svg { width: 16px; height: 16px; }
+.icon-sm.on { color: var(--accent); border-color: var(--accent); }
+.mins { font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.add-row { display: flex; gap: 8px; margin-top: 10px; }
+.add-row .input { padding: 10px 12px; font-size: 14px; }
+.add-row .input.small { width: 76px; flex-shrink: 0; }
+.add-row .input.time { width: 104px; flex-shrink: 0; }
+.add-row button { flex-shrink: 0; width: 44px; border-radius: 12px; background: var(--accent); color: #04140f; display: grid; place-items: center; }
+.add-row button svg { width: 18px; height: 18px; }
+.edit-foot { display: flex; justify-content: space-between; margin-top: 10px; }
+.timeline .row { gap: 10px; }
+.timeline .time { font-size: 13px; font-weight: 800; width: 46px; flex-shrink: 0; font-variant-numeric: tabular-nums; color: #cfd6d3; }
+.timeline .row.now { border-color: var(--accent); background: linear-gradient(90deg, var(--accent-dim), var(--surface-2)); }
+.timeline .row.now .time { color: var(--accent); }
+.now-tag { font-size: 10px; font-weight: 800; color: #04140f; background: var(--accent); padding: 2px 7px; border-radius: 6px; margin-left: 6px; vertical-align: middle; }
+.ren-btns { display: flex; gap: 6px; flex-shrink: 0; }
+.ren-btns button { width: 36px; height: 36px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); display: grid; place-items: center; color: var(--muted); }
+.ren-btns button svg { width: 17px; height: 17px; }
+.ren-btns button.ok.on { background: var(--accent); border-color: var(--accent); color: #04140f; }
+.ren-btns button.fail.on { background: var(--red); border-color: var(--red); color: #fff; }
+.rate-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rate-btns button { padding: 16px 10px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--border); font-weight: 700; font-size: 14px; display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--muted); }
+.rate-btns button span { font-size: 26px; }
+.rate-btns button.pos.on { border-color: var(--accent); background: var(--accent-dim); color: var(--accent); }
+.rate-btns button.neg.on { border-color: var(--red); background: var(--red-dim); color: var(--red); }
+textarea.input { resize: vertical; min-height: 64px; margin-top: 10px; font-size: 14px; }
+.chart-box { margin-top: 16px; }
+.chart-box svg { width: 100%; height: 120px; display: block; }
+.chart-legend { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.rt-home { display: flex; align-items: center; gap: 14px; }
+.rt-home .ring { width: 58px; height: 58px; }
+.rt-home .ring .center b { font-size: 14px; }
+.rt-home .grow { flex: 1; min-width: 0; }
+.rt-home .t { font-weight: 700; font-size: 15px; }
+.rt-home .s { font-size: 13px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.player { text-align: center; padding: 4px 0 8px; }
+.player .step-count { font-size: 13px; color: var(--muted); font-weight: 600; }
+.player .step-name { font-size: 22px; font-weight: 800; margin: 8px 0 18px; letter-spacing: -0.02em; }
+.player .ring { width: 190px; height: 190px; margin: 0 auto 20px; }
+.player .ring .center b { font-size: 40px; font-variant-numeric: tabular-nums; }
+.player .dots { display: flex; justify-content: center; gap: 6px; margin-bottom: 18px; }
+.player .dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--surface-2); }
+.player .dots i.done { background: var(--accent); }
+.player .dots i.cur { background: var(--text); }
+.player-btns { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 8px; }
+
+/* instalar */
+.install-banner { display: flex; align-items: center; gap: 12px; }
+.install-banner .logo-mark { width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0; }
+.install-banner .logo-mark svg { width: 24px; height: 24px; }
+.install-banner .grow { flex: 1; min-width: 0; }
+.install-banner .t { font-weight: 700; font-size: 14px; }
+.install-banner .s { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.install-help { font-size: 14px; line-height: 1.6; color: #cfd6d3; background: var(--surface-2); border-radius: 12px; padding: 12px 14px; margin-top: 12px; }
+
 /* ===================== HÁBITOS ===================== */
 .habit-card .top { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .habit-card .name { font-weight: 700; font-size: 15px; }
@@ -389,11 +467,17 @@ button.emoji:active { transform: scale(.9); }
   .fin-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
   .fin-grid .span-2 { grid-column: span 2; }
   .habits-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .rt-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .rt-grid > #rt-night { order: 2; } .rt-grid > #rt-blocks { order: 3; grid-column: span 2; }
   .balance .v { font-size: 46px; }
   .heat.big { --cell: 15px; }
   .grid.stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .grid.stats .stat:first-child { grid-column: auto; }
   .toast { bottom: 40px; }
+}
+@media (max-width: 380px) {
+  .bottom-nav a { padding: 0 11px; }
+  .bottom-nav a.active { padding: 0 14px; }
 }
 @media (max-width: 420px) {
   .balance .v { font-size: 34px; }
@@ -416,6 +500,7 @@ button.emoji:active { transform: scale(.9); }
       <a href="#financas" data-route="financas"><i data-icon="wallet"></i>Finanças</a>
       <a href="#habitos" data-route="habitos"><i data-icon="flame"></i>Hábitos</a>
       <a href="#tarefas" data-route="tarefas"><i data-icon="tasks"></i>Tarefas</a>
+      <a href="#rotina" data-route="rotina"><i data-icon="clock"></i>Rotina</a>
     </nav>
 
     <div class="top-actions">
@@ -444,6 +529,15 @@ button.emoji:active { transform: scale(.9); }
         <div class="card stat"><div class="k">Saldo</div><div class="v" id="st-balance"></div></div>
         <div class="card stat fire"><div class="k">Ofensiva</div><div class="v" id="st-streak"></div></div>
         <div class="card stat"><div class="k">Hábitos hoje</div><div class="v" id="st-today"></div></div>
+      </div>
+
+      <a href="#rotina" class="card span-2 rt-home" id="home-routine"></a>
+
+      <div class="card span-2 install-banner hidden" id="install-banner">
+        <span class="logo-mark" data-icon="brain"></span>
+        <div class="grow"><div class="t">Instale o Brain</div><div class="s">Abre como app, com ícone na tela inicial</div></div>
+        <button class="btn sm accent" data-install>Instalar</button>
+        <button class="icon-sm" id="install-dismiss" aria-label="Fechar"><i data-icon="x"></i></button>
       </div>
 
       <div class="card span-2">
@@ -545,11 +639,36 @@ button.emoji:active { transform: scale(.9); }
     <div class="card"><div class="list" id="tasks-list"></div></div>
   </section>
 
+  <!-- ===================== ROTINA ===================== -->
+  <section class="page" id="page-rotina">
+    <div class="card hero rt-hero">
+      <div>
+        <span class="label">Jornada</span>
+        <h2 id="rt-day">Dia 1</h2>
+        <p id="rt-date"></p>
+      </div>
+      <div class="ring" id="rt-ring"></div>
+    </div>
+    <div class="grid rt-grid">
+      <div class="card" id="rt-morning"></div>
+      <div class="card" id="rt-night"></div>
+      <div class="card" id="rt-blocks"></div>
+      <div class="card" id="rt-ren"></div>
+      <div class="card" id="rt-rate"></div>
+    </div>
+  </section>
+
   <!-- ===================== CONFIGURAÇÕES ===================== -->
   <section class="page" id="page-config">
     <h1 class="page-title">Configurações</h1>
-    <p class="page-sub">Tudo fica salvo só neste navegador.</p>
+    <p class="page-sub">Seus dados ficam neste aparelho e, com a nuvem ligada, também no seu Cloudflare.</p>
     <div class="grid" style="max-width:560px">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:6px">Baixar como app</div>
+        <p class="card-sub" id="install-status">Instale o Brain para abrir com um toque, em tela cheia e até sem internet.</p>
+        <button class="btn primary" data-install id="install-btn" style="margin-top:14px">Instalar o Brain</button>
+        <div class="install-help hidden" id="install-help"></div>
+      </div>
       <div class="card">
         <div class="card-title" style="margin-bottom:14px">Perfil e meta</div>
         <div class="field"><label for="cfg-name">Seu nome</label><input class="input" id="cfg-name" maxlength="30"></div>
@@ -598,6 +717,7 @@ button.emoji:active { transform: scale(.9); }
   <a href="#financas" data-route="financas" aria-label="Finanças"><i data-icon="wallet"></i><span>Finanças</span></a>
   <a href="#habitos" data-route="habitos" aria-label="Hábitos"><i data-icon="flame"></i><span>Hábitos</span></a>
   <a href="#tarefas" data-route="tarefas" aria-label="Tarefas"><i data-icon="tasks"></i><span>Tarefas</span></a>
+  <a href="#rotina" data-route="rotina" aria-label="Rotina"><i data-icon="clock"></i><span>Rotina</span></a>
 </nav>
 
 <!-- ===================== FOLHA DE ADICIONAR ===================== -->
@@ -625,6 +745,12 @@ const ICONS = {
   list: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6"/><path d="M9 12h6"/><path d="M9 16h4"/>',
   pie: '<path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>',
   left: '<path d="m15 18-6-6 6-6"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  play: '<path d="M7 4v16l13-8z"/>',
+  pause: '<path d="M9 5v14"/><path d="M15 5v14"/>',
+  skip: '<path d="m5 4 10 8-10 8z"/><path d="M19 5v14"/>',
   refresh: '<path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>',
   right: '<path d="m9 18 6-6-6-6"/>',
   trash: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>',
@@ -759,6 +885,11 @@ function activityOn(k) {
   let n = 0;
   state.habits.forEach(h => { if (h.done[k]) n++; });
   state.tasks.forEach(t => { if (t.done && t.doneAt === k) n++; });
+  const L = state.routine && state.routine.log[k];
+  if (L) {
+    n += Object.values(L.done || {}).filter(Boolean).length;
+    n += Object.values(L.ren || {}).filter(v => v === 'ok').length;
+  }
   return n;
 }
 function levelOf(n) {
@@ -846,6 +977,8 @@ function renderHome() {
   $('#heat-main').innerHTML = heatmap(k => levelOf(activityOn(k)), weeks, 'big',
     k => `${activityOn(k)} atividades em ${niceDate(k)}`);
   const wrap = $('#heat-main'); wrap.scrollLeft = wrap.scrollWidth;
+
+  renderHomeRoutine();
 
   $('#home-habits').innerHTML = state.habits.length
     ? state.habits.map(habitRow).join('')
@@ -1001,7 +1134,7 @@ function renderConfig() {
 /* =========================================================
    NAVEGAÇÃO (pelo # da URL, ex.: index.html#financas)
    ========================================================= */
-const ROUTES = ['inicio', 'financas', 'habitos', 'tarefas', 'config'];
+const ROUTES = ['inicio', 'financas', 'habitos', 'tarefas', 'rotina', 'config'];
 function currentRoute() {
   const r = location.hash.replace('#', '');
   return ROUTES.includes(r) ? r : 'inicio';
@@ -1010,7 +1143,8 @@ function render() {
   const r = currentRoute();
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + r));
   document.querySelectorAll('[data-route]').forEach(a => a.classList.toggle('active', a.dataset.route === r));
-  ({ inicio: renderHome, financas: renderFinance, habitos: renderHabits, tarefas: renderTasks, config: renderConfig })[r]();
+  ({ inicio: renderHome, financas: renderFinance, habitos: renderHabits, tarefas: renderTasks, rotina: renderRoutine, config: renderConfig })[r]();
+  renderInstall();
 }
 window.addEventListener('hashchange', () => { render(); scrollTo({ top: 0 }); });
 let resizeT, lastWidth = window.innerWidth;
@@ -1032,6 +1166,7 @@ function openSheet(html, onReady) {
   onReady && onReady();
 }
 function closeSheet() {
+  if (typeof window.__sheetCleanup === 'function') { window.__sheetCleanup(); window.__sheetCleanup = null; }
   $('#sheet').classList.remove('open');
   $('#overlay').classList.remove('open');
 }
@@ -1045,7 +1180,8 @@ function sheetQuick() {
       <button data-open="in"><i data-icon="up"></i><b>Receita</b><small>Entrou dinheiro</small></button>
       <button data-open="task"><i data-icon="tasks"></i><b>Tarefa</b><small>Algo para fazer</small></button>
       <button data-open="habit"><i data-icon="flame"></i><b>Hábito</b><small>Repetir todo dia</small></button>
-    </div>`);
+    </div>
+    <a href="#rotina" class="btn" style="width:100%;margin-top:10px" onclick="closeSheet()"><i data-icon="clock" style="width:16px;height:16px"></i>Abrir a rotina do dia</a>`);
 }
 
 function sheetTx(type) {
@@ -1249,6 +1385,9 @@ $('#cfg-import').addEventListener('change', e => {
       state = data;
       state.bank = state.bank || { accounts: [], items: [], lastSync: null, lastError: null };
       state.deleted = { ...prevDeleted, ...(data.deleted || {}) };
+      ensureRoutine();
+      state.routine.cfgU = stamp();
+      Object.values(state.routine.log).forEach(d => d.u = stamp());
       gone.forEach(x => tomb(x.id));
       [...state.habits, ...state.tasks, ...state.tx].forEach(touch);
       state.metaU = stamp();
@@ -1270,7 +1409,8 @@ $('#cfg-reset').addEventListener('click', () => {
   if (!confirm('Apagar TODOS os seus dados? Isso não pode ser desfeito.')) return;
   [...state.habits, ...state.tx, ...state.tasks].forEach(x => tomb(x.id));
   state = { name: state.name, goal: { title: 'Minha meta', sub: '', pct: 0 }, metaU: stamp(), habits: [], tx: [], tasks: [],
-    bank: { accounts: [], items: [], lastSync: null, lastError: null }, deleted: state.deleted };
+    bank: { accounts: [], items: [], lastSync: null, lastError: null }, deleted: state.deleted,
+    routine: { ...defaultRoutine(), cfgU: stamp(), resetAt: stamp() } };
   save(); renderConfig(); toast('Tudo apagado');
 });
 
@@ -1527,6 +1667,7 @@ function mergeStates(a, b) {
   return {
     name: meta.name, goal: meta.goal, metaU: meta.metaU || 0,
     habits: list(a.habits, b.habits), tasks: list(a.tasks, b.tasks), tx: list(a.tx, b.tx),
+    routine: mergeRoutine(a.routine, b.routine),
     bank: { ...(bank || { accounts: [], items: [], lastSync: null }), lastError: a.bank?.lastError ?? null },
     deleted,
   };
@@ -1567,6 +1708,7 @@ async function cloudSync() {
 
     state = next;
     state.bank = state.bank || { accounts: [], items: [], lastSync: null, lastError: null };
+    ensureRoutine();
     saveLocal();
     if (JSON.stringify(state) !== before) render();
 
@@ -1599,6 +1741,417 @@ function renderCloudStatus() {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') cloudSync(); });
 window.addEventListener('online', () => cloudSync());
 
+/* =========================================================
+   ROTINA — jornada, rituais, rotina por horário, renúncias e avaliação
+   ========================================================= */
+function defaultRoutine() {
+  const st = (name, min) => ({ id: uid(), name, min });
+  const bl = (time, name) => ({ id: uid(), time, name });
+  return {
+    start: todayKey(), cfgU: 0, resetAt: 0,
+    morning: [st('Beber um copo de água', 2), st('Arrumar a cama', 3), st('Alongamento', 10), st('Banho', 10), st('Planejar o dia', 5)],
+    night: [st('Revisar o dia', 5), st('Preparar as coisas de amanhã', 5), st('Ler', 15), st('Desligar as telas', 30)],
+    blocks: [bl('06:00', 'Acordar + ritual matinal'), bl('07:00', 'Escola'), bl('12:30', 'Almoço'), bl('14:00', 'Trabalho'),
+      bl('17:00', 'Estudos'), bl('19:00', 'Treino'), bl('20:30', 'Jantar e tempo livre'), bl('22:00', 'Ritual noturno'), bl('23:00', 'Dormir')],
+    ren: [{ id: uid(), name: 'Sem redes sociais antes das 10h' }, { id: uid(), name: 'Sem açúcar' }, { id: uid(), name: 'Sem procrastinar' }],
+    log: {},
+  };
+}
+function ensureRoutine() {
+  if (!state.routine) state.routine = defaultRoutine();
+  const R = state.routine;
+  ['morning', 'night', 'blocks', 'ren'].forEach(k => R[k] = R[k] || []);
+  R.log = R.log || {};
+  R.start = R.start || todayKey();
+}
+/* junta a rotina de dois aparelhos: a estrutura mais recente vence; cada dia vale o registro mais recente */
+function mergeRoutine(a, b) {
+  if (!a) return b; if (!b) return a;
+  const au = a.cfgU || 0, bu = b.cfgU || 0;
+  const pickB = bu > au || (bu === au && JSON.stringify(b.morning) < JSON.stringify(a.morning));
+  const base = pickB ? b : a;
+  const resetAt = Math.max(a.resetAt || 0, b.resetAt || 0);
+  const log = {};
+  for (const src of [a.log || {}, b.log || {}]) {
+    for (const [k, v] of Object.entries(src)) {
+      if ((v.u || 0) < resetAt) continue;
+      if (!log[k] || (v.u || 0) > (log[k].u || 0)) log[k] = v;
+    }
+  }
+  return { ...base, resetAt, log };
+}
+function dayLog(k, create) {
+  const L = state.routine.log;
+  if (!L[k] && create) L[k] = { done: {}, ren: {}, rate: 0, note: '', u: 0 };
+  return L[k] || { done: {}, ren: {}, rate: 0, note: '' };
+}
+function touchDay(k) { dayLog(k, true).u = stamp(); }
+function touchRoutineCfg() { state.routine.cfgU = stamp(); }
+const daysBetween = (a, b) => Math.round((parseKey(b) - parseKey(a)) / 864e5);
+const fmtMin = m => m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ' ' + (m % 60) + 'min' : ''}` : `${m} min`;
+const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+
+function routineProgress(k) {
+  const R = state.routine, L = dayLog(k);
+  const items = [...R.morning, ...R.night, ...R.blocks];
+  const total = items.length + R.ren.length;
+  const done = items.filter(x => L.done[x.id]).length + R.ren.filter(x => L.ren[x.id] === 'ok').length;
+  return { total, done, pct: total ? Math.round(done / total * 100) : 0 };
+}
+function currentBlock() {
+  const blocks = [...state.routine.blocks].sort((a, b) => a.time.localeCompare(b.time));
+  const now = new Date(), m = now.getHours() * 60 + now.getMinutes();
+  let cur = null, next = null;
+  for (let i = 0; i < blocks.length; i++) {
+    if (toMin(blocks[i].time) <= m) cur = blocks[i];
+    else { next = blocks[i]; break; }
+  }
+  return { cur, next, sorted: blocks };
+}
+function ring(pct, label, sub, color = 'var(--accent)') {
+  const R = 42, C = 2 * Math.PI * R;
+  return `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${R}" fill="none" stroke="var(--surface-2)" stroke-width="9"/>
+    <circle cx="50" cy="50" r="${R}" fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round"
+      stroke-dasharray="${C * pct / 100} ${C}" style="transition:stroke-dasharray .5s"/></svg>
+    <div class="center"><div><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</div></div>`;
+}
+function renStreak(id) {
+  return streak(k => dayLog(k).ren[id] === 'ok');
+}
+
+let rtEdit = { morning: false, night: false, blocks: false, ren: false };
+
+function ritualCard(key, title) {
+  const R = state.routine, L = dayLog(todayKey());
+  const items = R[key];
+  const total = items.reduce((s, x) => s + (+x.min || 0), 0);
+  const doneMin = items.filter(x => L.done[x.id]).reduce((s, x) => s + (+x.min || 0), 0);
+  const n = items.filter(x => L.done[x.id]).length;
+  const edit = rtEdit[key];
+  return `<div class="card-head">
+      <div><div class="card-title">${title}</div><div class="card-sub">${n}/${items.length} · ${fmtMin(doneMin)} de ${fmtMin(total)}</div></div>
+      <div class="head-actions">
+        ${items.length && n < items.length ? `<button class="btn sm accent" data-rt-play="${key}">${icon('play')} Iniciar</button>` : ''}
+        <button class="icon-sm ${edit ? 'on' : ''}" data-rt-edit="${key}" aria-label="Editar">${icon('edit')}</button>
+      </div>
+    </div>
+    <div class="progress thin" style="margin:0 0 14px"><div style="width:${total ? doneMin / total * 100 : 0}%"></div></div>
+    <div class="list">${items.map(x => `
+      <div class="row ${L.done[x.id] ? 'done' : ''}">
+        <button class="check ${L.done[x.id] ? 'on' : ''}" data-rt-step="${x.id}" aria-label="Marcar ${esc(x.name)}">${icon('check')}</button>
+        <div class="grow"><div class="t">${esc(x.name)}</div></div>
+        <span class="mins">${fmtMin(+x.min || 0)}</span>
+        ${edit ? `<button class="del" style="opacity:1" data-rt-del="${key}:${x.id}" aria-label="Apagar">${icon('trash')}</button>` : ''}
+      </div>`).join('') || `<div class="empty">Nenhum passo. Toque no lápis para adicionar.</div>`}
+    </div>
+    ${edit ? `<form class="add-row" data-rt-add="${key}">
+      <input class="input" name="name" placeholder="Novo passo" maxlength="50" required autocomplete="off">
+      <input class="input small" name="min" type="number" min="1" max="600" placeholder="min" required>
+      <button type="submit" aria-label="Adicionar">${icon('plus')}</button>
+    </form>` : ''}`;
+}
+
+function blocksCard() {
+  const L = dayLog(todayKey());
+  const { cur, sorted } = currentBlock();
+  const edit = rtEdit.blocks;
+  const n = sorted.filter(x => L.done[x.id]).length;
+  return `<div class="card-head">
+      <div><div class="card-title">🗓️ Rotina do dia</div><div class="card-sub">${n}/${sorted.length} blocos · do acordar até dormir</div></div>
+      <div class="head-actions"><button class="icon-sm ${edit ? 'on' : ''}" data-rt-edit="blocks" aria-label="Editar">${icon('edit')}</button></div>
+    </div>
+    <div class="list timeline">${sorted.map(x => `
+      <div class="row ${cur && cur.id === x.id ? 'now' : ''} ${L.done[x.id] ? 'done' : ''}">
+        <span class="time">${esc(x.time)}</span>
+        <div class="grow"><div class="t">${esc(x.name)}${cur && cur.id === x.id ? '<span class="now-tag">AGORA</span>' : ''}</div></div>
+        ${edit ? `<button class="del" style="opacity:1" data-rt-del="blocks:${x.id}" aria-label="Apagar">${icon('trash')}</button>` : ''}
+        <button class="check ${L.done[x.id] ? 'on' : ''}" data-rt-step="${x.id}" aria-label="Marcar ${esc(x.name)}">${icon('check')}</button>
+      </div>`).join('') || `<div class="empty">Nenhum bloco. Toque no lápis para montar sua rotina.</div>`}
+    </div>
+    ${edit ? `<form class="add-row" data-rt-add="blocks">
+      <input class="input time" name="time" type="time" required>
+      <input class="input" name="name" placeholder="O que fazer" maxlength="50" required autocomplete="off">
+      <button type="submit" aria-label="Adicionar">${icon('plus')}</button>
+    </form>` : ''}`;
+}
+
+function renCard() {
+  const R = state.routine, L = dayLog(todayKey());
+  const edit = rtEdit.ren;
+  const kept = R.ren.filter(x => L.ren[x.id] === 'ok').length;
+  return `<div class="card-head">
+      <div><div class="card-title">🚫 Renúncias</div><div class="card-sub">${kept}/${R.ren.length} mantidas hoje</div></div>
+      <div class="head-actions"><button class="icon-sm ${edit ? 'on' : ''}" data-rt-edit="ren" aria-label="Editar">${icon('edit')}</button></div>
+    </div>
+    <div class="list">${R.ren.map(x => {
+      const v = L.ren[x.id]; const s = renStreak(x.id);
+      return `<div class="row">
+        <div class="grow"><div class="t">${esc(x.name)}</div><div class="s"><span class="streak ${s ? '' : 'off'}" style="margin:0">🔥 ${s} ${s === 1 ? 'dia' : 'dias'}</span></div></div>
+        ${edit ? `<button class="del" style="opacity:1" data-rt-del="ren:${x.id}" aria-label="Apagar">${icon('trash')}</button>` : `
+        <div class="ren-btns">
+          <button class="ok ${v === 'ok' ? 'on' : ''}" data-rt-ren="${x.id}:ok" aria-label="Mantive">${icon('check')}</button>
+          <button class="fail ${v === 'fail' ? 'on' : ''}" data-rt-ren="${x.id}:fail" aria-label="Falhei">${icon('x')}</button>
+        </div>`}
+      </div>`;
+    }).join('') || `<div class="empty">Nenhuma renúncia. Toque no lápis para adicionar.</div>`}
+    </div>
+    ${edit ? `<form class="add-row" data-rt-add="ren">
+      <input class="input" name="name" placeholder="Ex.: Sem refrigerante" maxlength="50" required autocomplete="off">
+      <button type="submit" aria-label="Adicionar">${icon('plus')}</button>
+    </form>` : ''}`;
+}
+
+function conductChart(days) {
+  const t = today();
+  const pts = [];
+  let acc = 0, pos = 0, neg = 0;
+  for (let i = days - 1; i >= 0; i--) {
+    const k = keyOf(addDays(t, -i));
+    const r = dayLog(k).rate || 0;
+    acc += r; if (r > 0) pos++; if (r < 0) neg++;
+    pts.push({ k, r, acc });
+  }
+  const W = 300, H = 120, pad = 8;
+  const max = Math.max(1, ...pts.map(p => Math.abs(p.acc)));
+  const x = i => pad + i * (W - 2 * pad) / (days - 1);
+  const y = v => H / 2 - v * (H / 2 - pad) / max;
+  const bw = (W - 2 * pad) / days * 0.6;
+  const bars = pts.map((p, i) => p.r ? `<rect x="${x(i) - bw / 2}" y="${p.r > 0 ? H / 2 - 14 : H / 2}" width="${bw}" height="14" rx="2" fill="${p.r > 0 ? 'rgba(52,228,180,.28)' : 'rgba(255,107,107,.35)'}"/>` : '').join('');
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.acc).toFixed(1)}`).join(' ');
+  const last = pts[pts.length - 1];
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+      <line x1="${pad}" x2="${W - pad}" y1="${H / 2}" y2="${H / 2}" stroke="var(--border)" stroke-dasharray="3 4"/>
+      ${bars}
+      <path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+      <circle cx="${x(days - 1)}" cy="${y(last.acc)}" r="4" fill="var(--accent)"/>
+    </svg>
+    <div class="chart-legend"><span>${days} dias atrás</span><span>👍 ${pos} · 👎 ${neg} · saldo ${acc > 0 ? '+' : ''}${acc}</span><span>hoje</span></div>`;
+}
+
+function rateCard() {
+  const L = dayLog(todayKey());
+  return `<div class="card-head"><div><div class="card-title">⭐ Avaliação do dia</div><div class="card-sub">Como foi sua conduta hoje?</div></div></div>
+    <div class="rate-btns">
+      <button class="pos ${L.rate > 0 ? 'on' : ''}" data-rt-rate="1"><span>👍</span>Dia positivo</button>
+      <button class="neg ${L.rate < 0 ? 'on' : ''}" data-rt-rate="-1"><span>👎</span>Dia negativo</button>
+    </div>
+    <textarea class="input" id="rt-note" placeholder="O que deu certo? O que melhorar amanhã?" maxlength="500">${esc(L.note || '')}</textarea>
+    <div class="chart-box">
+      <div class="card-title" style="font-size:14px;margin-bottom:6px">Gráfico da conduta</div>
+      ${conductChart(30)}
+    </div>`;
+}
+
+function renderRoutine() {
+  const R = state.routine, tk = todayKey();
+  const day = Math.max(1, daysBetween(R.start, tk) + 1);
+  $('#rt-day').textContent = `Dia ${day}`;
+  $('#rt-date').textContent = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const p = routineProgress(tk);
+  $('#rt-ring').innerHTML = ring(p.pct, p.pct + '%', 'de hoje');
+  const keepNote = document.activeElement && document.activeElement.id === 'rt-note';
+  $('#rt-morning').innerHTML = ritualCard('morning', '☀️ Ritual matinal');
+  $('#rt-night').innerHTML = ritualCard('night', '🌙 Ritual noturno');
+  $('#rt-blocks').innerHTML = blocksCard();
+  $('#rt-ren').innerHTML = renCard();
+  if (!keepNote) $('#rt-rate').innerHTML = rateCard();
+}
+
+function renderHomeRoutine() {
+  const p = routineProgress(todayKey());
+  const { cur, next } = currentBlock();
+  const line = cur ? `Agora: ${cur.time} ${cur.name}${next ? ` · depois ${next.time} ${next.name}` : ''}`
+    : next ? `Próximo: ${next.time} ${next.name}` : 'Monte sua rotina na aba Rotina';
+  $('#home-routine').innerHTML = `<div class="ring">${ring(p.pct, p.pct + '%', '')}</div>
+    <div class="grow"><div class="t">Rotina de hoje · ${p.done}/${p.total}</div><div class="s">${esc(line)}</div></div>
+    <i data-icon="right" style="color:var(--muted);width:18px;height:18px"></i>`;
+  paintIcons($('#home-routine'));
+}
+
+/* cliques e formulários da rotina */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-rt-step],[data-rt-ren],[data-rt-rate],[data-rt-edit],[data-rt-del],[data-rt-play]');
+  if (!el) return;
+  const d = el.dataset, tk = todayKey();
+  if (d.rtStep) {
+    const L = dayLog(tk, true);
+    if (L.done[d.rtStep]) delete L.done[d.rtStep]; else L.done[d.rtStep] = true;
+    touchDay(tk);
+  } else if (d.rtRen) {
+    const [id, v] = d.rtRen.split(':');
+    const L = dayLog(tk, true);
+    L.ren[id] = L.ren[id] === v ? undefined : v;
+    if (!L.ren[id]) delete L.ren[id];
+    touchDay(tk);
+    if (v === 'ok' && L.ren[id]) toast('Firme! 💪');
+  } else if (d.rtRate) {
+    const L = dayLog(tk, true);
+    const v = +d.rtRate;
+    L.rate = L.rate === v ? 0 : v;
+    touchDay(tk);
+    $('#rt-rate').innerHTML = rateCard();
+  } else if (d.rtEdit) {
+    rtEdit[d.rtEdit] = !rtEdit[d.rtEdit];
+    renderRoutine(); return;
+  } else if (d.rtDel) {
+    const [sec, id] = d.rtDel.split(':');
+    state.routine[sec] = state.routine[sec].filter(x => x.id !== id);
+    touchRoutineCfg();
+  } else if (d.rtPlay) {
+    sheetRitual(d.rtPlay); return;
+  }
+  save(); render();
+});
+document.addEventListener('submit', e => {
+  const f = e.target.closest('[data-rt-add]');
+  if (!f) return;
+  e.preventDefault();
+  const sec = f.dataset.rtAdd, fd = new FormData(f);
+  const name = String(fd.get('name') || '').trim();
+  if (!name) return;
+  const item = { id: uid(), name };
+  if (sec === 'morning' || sec === 'night') item.min = Math.max(1, Math.min(600, parseInt(fd.get('min')) || 5));
+  if (sec === 'blocks') item.time = fd.get('time') || '08:00';
+  state.routine[sec].push(item);
+  touchRoutineCfg(); save(); render();
+  const again = document.querySelector(`[data-rt-add="${sec}"] input[name="name"]`);
+  if (again) again.focus();
+});
+let noteT;
+document.addEventListener('input', e => {
+  if (e.target.id !== 'rt-note') return;
+  const tk = todayKey(), L = dayLog(tk, true);
+  L.note = e.target.value; touchDay(tk);
+  clearTimeout(noteT); noteT = setTimeout(save, 600);
+});
+
+/* Modo execução do ritual: um passo por vez, com cronômetro */
+function sheetRitual(key) {
+  const R = state.routine;
+  const title = key === 'morning' ? '☀️ Ritual matinal' : '🌙 Ritual noturno';
+  const steps = R[key];
+  let idx = steps.findIndex(x => !dayLog(todayKey()).done[x.id]);
+  if (idx < 0) idx = 0;
+  let left = (+steps[idx].min || 1) * 60, paused = false, timer = null;
+
+  const draw = () => {
+    const L = dayLog(todayKey());
+    if (idx >= steps.length) {
+      $('#sheet-body').innerHTML = `<div class="player"><h3>${title}</h3>
+        <div style="font-size:56px;margin:16px 0">🎉</div>
+        <div class="step-name">Ritual concluído!</div>
+        <button class="btn primary" id="pl-close">Fechar</button></div>`;
+      $('#pl-close').onclick = closeSheet;
+      return;
+    }
+    const st = steps[idx], tot = (+st.min || 1) * 60;
+    const mm = String(Math.floor(left / 60)).padStart(2, '0'), ss = String(left % 60).padStart(2, '0');
+    $('#sheet-body').innerHTML = `<div class="player">
+      <h3 style="margin-bottom:4px">${title}</h3>
+      <div class="step-count">Passo ${idx + 1} de ${steps.length}</div>
+      <div class="step-name">${esc(st.name)}</div>
+      <div class="ring">${ring((tot - left) / tot * 100, `${mm}:${ss}`, paused ? 'pausado' : fmtMin(+st.min || 1))}</div>
+      <div class="dots">${steps.map((x, i) => `<i class="${L.done[x.id] ? 'done' : ''} ${i === idx ? 'cur' : ''}"></i>`).join('')}</div>
+      <div class="player-btns">
+        <button class="btn" id="pl-pause">${icon(paused ? 'play' : 'pause')}</button>
+        <button class="btn primary" id="pl-done" style="width:auto">${icon('check')} Concluir</button>
+        <button class="btn" id="pl-skip" aria-label="Pular">${icon('skip')}</button>
+      </div></div>`;
+    $('#sheet-body').querySelectorAll('.btn svg').forEach(s => { s.style.width = '18px'; s.style.height = '18px'; });
+    $('#sheet-body').querySelectorAll('#pl-pause svg, #pl-skip svg').forEach(s => s.setAttribute('stroke-width', '2.6'));
+    $('#pl-pause').onclick = () => { paused = !paused; draw(); };
+    $('#pl-done').onclick = () => finish(true);
+    $('#pl-skip').onclick = () => finish(false);
+  };
+  const finish = (markDone) => {
+    if (markDone) {
+      const tk = todayKey(), L = dayLog(tk, true);
+      L.done[steps[idx].id] = true; touchDay(tk); save();
+    }
+    idx++;
+    while (idx < steps.length && dayLog(todayKey()).done[steps[idx].id]) idx++;
+    if (idx < steps.length) left = (+steps[idx].min || 1) * 60;
+    paused = false; draw();
+    if (idx >= steps.length) { clearInterval(timer); render(); }
+  };
+  openSheet('', () => {
+    draw();
+    timer = setInterval(() => {
+      if (paused || idx >= steps.length) return;
+      left--;
+      if (left <= 0) {
+        try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {}
+        toast('Tempo! Próximo passo');
+        finish(true);
+      } else draw();
+    }, 1000);
+    window.__sheetCleanup = () => { clearInterval(timer); render(); };
+  });
+}
+
+/* =========================================================
+   BAIXAR COMO APP (PWA)
+   ========================================================= */
+let installPrompt = null;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; renderInstall(); });
+window.addEventListener('appinstalled', () => { installPrompt = null; toast('Brain instalado ✓'); renderInstall(); });
+
+function installHelpHTML() {
+  const ua = navigator.userAgent;
+  if (/iPhone|iPad|iPod/i.test(ua)) return '<b>No iPhone:</b> abra este site no <b>Safari</b>, toque em <b>Compartilhar</b> (o quadrado com a seta para cima) e depois em <b>Adicionar à Tela de Início</b>.';
+  if (navigator.brave) return /Android/i.test(ua)
+    ? '<b>No Brave:</b> toque no menu <b>⋮</b> e depois em <b>Adicionar à tela inicial</b> (ou <b>Instalar app</b>). Confirme em <b>Instalar</b>.'
+    : '<b>No Brave:</b> clique no ícone de instalar na barra de endereço (um monitor com uma seta) ou no menu <b>☰ → Salvar e compartilhar → Instalar Brain</b>.';
+  if (/Android/i.test(ua)) return '<b>No celular:</b> toque no menu <b>⋮</b> do navegador e depois em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.';
+  return '<b>No computador (Chrome ou Edge):</b> clique no ícone de instalar na barra de endereço (um monitor com uma seta) ou no menu <b>⋮ → Transmitir, salvar e compartilhar → Instalar Brain</b>.';
+}
+async function installApp() {
+  if (installPrompt) {
+    installPrompt.prompt();
+    try { await installPrompt.userChoice; } catch (e) {}
+    installPrompt = null; renderInstall();
+  } else {
+    location.hash = 'config';
+    setTimeout(() => {
+      const help = $('#install-help');
+      help.innerHTML = installHelpHTML(); help.classList.remove('hidden');
+      help.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 80);
+  }
+}
+function renderInstall() {
+  const standalone = isStandalone();
+  let dismissed = false;
+  try { dismissed = localStorage.getItem('brain-install-dismissed') === '1'; } catch (e) {}
+  const banner = $('#install-banner');
+  if (banner) banner.classList.toggle('hidden', standalone || dismissed);
+  const btn = $('#install-btn'), st = $('#install-status');
+  if (btn && st) {
+    if (standalone) {
+      st.textContent = '✓ Você está usando o Brain como app.';
+      btn.classList.add('hidden');
+    } else {
+      btn.classList.remove('hidden');
+      btn.textContent = installPrompt ? 'Instalar o Brain' : 'Como instalar';
+    }
+  }
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-install]')) installApp();
+  if (e.target.closest('#install-dismiss')) {
+    try { localStorage.setItem('brain-install-dismissed', '1'); } catch (err) {}
+    renderInstall();
+  }
+});
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+// a rotina muda o bloco "AGORA" com o passar do tempo
+setInterval(() => { if (!document.hidden && ['rotina', 'inicio'].includes(currentRoute())) {
+  if (!document.querySelector('#sheet.open') && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') render();
+} }, 60000);
+
 /* Aviso rápido */
 let toastT;
 function toast(msg) {
@@ -1612,6 +2165,7 @@ function toast(msg) {
    ========================================================= */
 state = load();
 state.bank = state.bank || { accounts: [], items: [], lastSync: null, lastError: null };
+ensureRoutine();
 // transações do banco passam a usar o id do próprio banco (evita duplicar entre aparelhos)
 {
   const seen = new Set();
