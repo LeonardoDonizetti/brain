@@ -196,6 +196,7 @@ main { max-width: 1100px; margin: 0 auto; padding: 20px; }
 .heat .c.l3 { background: var(--lv3); }
 .heat .c.l4 { background: var(--lv4); box-shadow: 0 0 6px rgba(76, 242, 194, .45); }
 .heat .c.future { background: transparent; }
+.heat .c.off { background: transparent; box-shadow: inset 0 0 0 1px #232b29; }
 .heat .c.today { outline: 1.5px solid var(--text); outline-offset: 1px; }
 .heat.big { --cell: 13px; }
 .heat.small { --cell: 10px; --gap: 3px; }
@@ -366,6 +367,19 @@ textarea.input { resize: vertical; min-height: 64px; margin-top: 10px; font-size
 .player .dots i.cur { background: var(--text); }
 .player-btns { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 8px; }
 
+/* arrastar para reordenar e editar no lugar */
+.grip { width: 24px; height: 34px; margin: -6px -6px -6px -8px; display: grid; place-items: center; color: #4d5955; cursor: grab; touch-action: none; flex-shrink: 0; border-radius: 8px; }
+.grip svg { width: 16px; height: 16px; }
+.grip:hover { color: var(--muted); background: rgba(255,255,255,.04); }
+.row.dragging { position: relative; z-index: 5; background: var(--surface); border-color: var(--accent); box-shadow: 0 12px 30px rgba(0,0,0,.55); transform: scale(1.02); }
+.row.dragging .grip { color: var(--accent); cursor: grabbing; }
+body.is-dragging, body.is-dragging * { user-select: none; -webkit-user-select: none; cursor: grabbing !important; }
+.inline-edit { flex: 1; min-width: 0; background: var(--bg); border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; font-size: 14px; font-weight: 600; outline: none; }
+.inline-edit:focus { border-color: var(--accent); }
+.inline-edit.min { flex: 0 0 64px; text-align: center; }
+.inline-edit.time { flex: 0 0 96px; font-variant-numeric: tabular-nums; }
+.edit-hint { font-size: 12px; color: var(--muted); margin: -4px 0 10px; }
+
 /* instalar */
 .install-banner { display: flex; align-items: center; gap: 12px; }
 .install-banner .logo-mark { width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0; }
@@ -378,6 +392,16 @@ textarea.input { resize: vertical; min-height: 64px; margin-top: 10px; font-size
 /* ===================== HÁBITOS ===================== */
 .habit-card .top { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .habit-card .name { font-weight: 700; font-size: 15px; }
+.days-chip { display: inline-block; font-size: 11px; font-weight: 700; color: var(--muted); background: var(--surface-2); border-radius: 6px; padding: 2px 7px; margin-left: 6px; vertical-align: middle; }
+.days-chip.rest { color: #8fb3ff; background: rgba(91,140,255,.12); }
+.row.rest .t { color: #cfd6d3; }
+.row.rest .check { border-style: dashed; }
+.day-pick { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.day-pick button { height: 42px; border-radius: 11px; background: var(--surface-2); border: 1px solid var(--border); font-size: 12px; font-weight: 700; color: var(--muted); }
+.day-pick button.on { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+.day-presets { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.day-presets button { font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--border); color: #cfd6d3; }
+.day-note { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
 .streak { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #ffb547; font-weight: 700; margin-top: 3px; }
 .streak.off { color: var(--muted); }
 .habit-card .check { width: 34px; height: 34px; margin-left: auto; }
@@ -745,6 +769,7 @@ const ICONS = {
   list: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6"/><path d="M9 12h6"/><path d="M9 16h4"/>',
   pie: '<path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>',
   left: '<path d="m15 18-6-6 6-6"/>',
+  grip: '<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
@@ -908,6 +933,32 @@ function streak(test) {
   return n;
 }
 function bankAccounts() { return (state.bank?.accounts || []).filter(a => a.type === 'BANK'); }
+/* Dias da semana de cada hábito: nos outros dias é folga e a sequência não quebra */
+const WEEK = [{ d: 1, l: 'Seg' }, { d: 2, l: 'Ter' }, { d: 3, l: 'Qua' }, { d: 4, l: 'Qui' }, { d: 5, l: 'Sex' }, { d: 6, l: 'Sáb' }, { d: 0, l: 'Dom' }];
+function habitDays(h) { return Array.isArray(h.days) && h.days.length && h.days.length < 7 ? h.days : null; }
+function isScheduled(h, k) { const d = habitDays(h); return !d || d.includes(parseKey(k).getDay()); }
+function habitStreak(h) {
+  // hoje ainda dá tempo: se não fez, começa a contar de ontem
+  let d = today();
+  if (!h.done[keyOf(d)]) d = addDays(d, -1);
+  let n = 0;
+  for (let i = 0; i < 1000; i++) {
+    const k = keyOf(d);
+    if (h.done[k]) n++;                    // fez (em dia marcado ou de bônus na folga)
+    else if (isScheduled(h, k)) break;     // era dia de fazer e não fez: quebra
+    d = addDays(d, -1);                    // folga sem fazer: só pula
+  }
+  return n;
+}
+function daysLabel(h) {
+  const d = habitDays(h);
+  if (!d) return 'Todo dia';
+  const set = [...d].sort().join();
+  if (set === '1,2,3,4,5') return 'Seg a Sex';
+  if (set === '0,6') return 'Fim de semana';
+  return WEEK.filter(w => d.includes(w.d)).map(w => w.l).join(', ');
+}
+
 function balance() {
   // com banco conectado, o saldo é o saldo real das contas
   const banks = bankAccounts();
@@ -939,7 +990,7 @@ function heatmap(levelFn, weeks, size = 'big', titleFn) {
       if (d > t) { html += `<div class="c future"></div>`; continue; }
       const lv = levelFn(k);
       const tip = titleFn ? titleFn(k, lv) : k;
-      html += `<div class="c l${lv}${k === todayKey() ? ' today' : ''}" title="${esc(tip)}"></div>`;
+      html += `<div class="c ${lv === 'off' ? 'off' : 'l' + lv}${k === todayKey() ? ' today' : ''}" title="${esc(tip)}"></div>`;
     }
   }
   return html + '</div>';
@@ -965,8 +1016,8 @@ function renderHome() {
   const s = streak(k => activityOn(k) > 0);
   $('#st-streak').textContent = `🔥 ${s} ${s === 1 ? 'dia' : 'dias'}`;
   const tk = todayKey();
-  const habitsToday = state.habits.filter(x => x.done[tk]).length;
-  $('#st-today').textContent = `${habitsToday}/${state.habits.length}`;
+  const dueToday = state.habits.filter(x => isScheduled(x, tk));
+  $('#st-today').textContent = `${dueToday.filter(x => x.done[tk]).length}/${dueToday.length}`;
 
   // heatmap geral do último ano
   const isDesk = matchMedia('(min-width: 900px)').matches;
@@ -980,8 +1031,10 @@ function renderHome() {
 
   renderHomeRoutine();
 
+  // primeiro os de hoje, depois os que estão de folga
+  const habitsSorted = [...state.habits.filter(x => isScheduled(x, tk)), ...state.habits.filter(x => !isScheduled(x, tk))];
   $('#home-habits').innerHTML = state.habits.length
-    ? state.habits.map(habitRow).join('')
+    ? habitsSorted.map(habitRow).join('')
     : `<div class="empty">Nenhum hábito ainda.</div>`;
   const todays = state.tasks.filter(t => !t.done && t.date <= tk);
   $('#home-tasks').innerHTML = todays.length
@@ -990,10 +1043,12 @@ function renderHome() {
 }
 
 function habitRow(h) {
-  const on = !!h.done[todayKey()];
-  return `<div class="row ${on ? 'done' : ''}">
+  const tk = todayKey();
+  const on = !!h.done[tk];
+  const rest = !isScheduled(h, tk);
+  return `<div class="row ${on ? 'done' : ''} ${rest && !on ? 'rest' : ''}">
     <span class="emoji">${esc(h.emoji)}</span>
-    <div class="grow"><div class="t">${esc(h.name)}</div></div>
+    <div class="grow"><div class="t">${esc(h.name)}</div>${rest ? `<div class="s">${on ? 'Bônus no dia de folga 💪' : 'Folga hoje · opcional'}</div>` : ''}</div>
     <button class="check ${on ? 'on' : ''}" data-habit="${h.id}" aria-label="Marcar ${esc(h.name)}">${icon('check')}</button>
   </div>`;
 }
@@ -1061,20 +1116,24 @@ function renderHabits() {
   const isDesk = matchMedia('(min-width: 900px)').matches;
   const weeks = isDesk ? 22 : 18;
   $('#habits-list').innerHTML = state.habits.length ? state.habits.map(h => {
-    const on = !!h.done[todayKey()];
-    const s = streak(k => !!h.done[k]);
+    const tk = todayKey();
+    const on = !!h.done[tk];
+    const s = habitStreak(h);
     const total = Object.keys(h.done).length;
+    const rest = !isScheduled(h, tk);
     return `<div class="card habit-card">
       <div class="top">
-        <button class="emoji" data-edit-emoji="${h.id}" aria-label="Trocar ícone" title="Trocar ícone">${esc(h.emoji)}</button>
+        <button class="emoji" data-edit-habit="${h.id}" aria-label="Editar hábito" title="Editar hábito">${esc(h.emoji)}</button>
         <div style="min-width:0">
-          <div class="name">${esc(h.name)}</div>
+          <div class="name">${esc(h.name)}<span class="days-chip ${rest ? 'rest' : ''}">${rest ? 'Folga hoje' : esc(daysLabel(h))}</span></div>
           <div class="streak ${s ? '' : 'off'}">🔥 ${s} ${s === 1 ? 'dia' : 'dias'} · ${total} no total</div>
         </div>
-        <button class="check ${on ? 'on' : ''}" data-habit="${h.id}" aria-label="Marcar hoje">${icon('check')}</button>
+        <button class="check ${on ? 'on' : ''} ${rest && !on ? 'rest' : ''}" data-habit="${h.id}" aria-label="Marcar hoje" ${rest && !on ? 'style="border-style:dashed"' : ''}>${icon('check')}</button>
       </div>
-      <div class="heat-wrap">${heatmap(k => h.done[k] ? 4 : 0, weeks, 'small', k => `${niceDate(k)}: ${h.done[k] ? 'feito' : 'não feito'}`)}</div>
-      <div style="display:flex;justify-content:flex-end;margin-top:8px">
+      <div class="heat-wrap">${heatmap(k => h.done[k] ? 4 : (isScheduled(h, k) ? 0 : 'off'), weeks, 'small',
+        k => `${niceDate(k)}: ${h.done[k] ? 'feito' : isScheduled(h, k) ? 'não feito' : 'folga'}`)}</div>
+      <div style="display:flex;justify-content:space-between;margin-top:8px">
+        <button class="link-btn" data-edit-habit="${h.id}">Editar dias, nome e ícone</button>
         <button class="link-btn" style="color:var(--muted)" data-del-habit="${h.id}">Apagar hábito</button>
       </div>
     </div>`;
@@ -1140,6 +1199,7 @@ function currentRoute() {
   return ROUTES.includes(r) ? r : 'inicio';
 }
 function render() {
+  if (rtDrag) { rtDrag.pendingRender = true; return; }
   const r = currentRoute();
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + r));
   document.querySelectorAll('[data-route]').forEach(a => a.classList.toggle('active', a.dataset.route === r));
@@ -1270,33 +1330,71 @@ function wireEmojiPicker(onPick) {
   });
 }
 
+/* Escolha dos dias da semana */
+function dayPickerHTML(sel) {
+  return `<div class="day-pick">${WEEK.map(w => `<button type="button" data-day="${w.d}" class="${sel.includes(w.d) ? 'on' : ''}">${w.l}</button>`).join('')}</div>
+    <div class="day-presets">
+      <button type="button" data-preset="all">Todo dia</button>
+      <button type="button" data-preset="week">Seg a Sex</button>
+      <button type="button" data-preset="weekend">Fim de semana</button>
+    </div>
+    <div class="day-note">Nos dias desmarcados é <b>folga</b>: a sequência 🔥 não quebra. Se fizer mesmo assim, conta como bônus.</div>`;
+}
+function wireDayPicker(sel) {
+  const paint = () => document.querySelectorAll('#sheet .day-pick button').forEach(b => b.classList.toggle('on', sel.includes(+b.dataset.day)));
+  document.querySelectorAll('#sheet .day-pick button').forEach(b => b.onclick = () => {
+    const d = +b.dataset.day, i = sel.indexOf(d);
+    if (i >= 0) { if (sel.length === 1) { toast('Escolha pelo menos 1 dia'); return; } sel.splice(i, 1); }
+    else sel.push(d);
+    paint();
+  });
+  const presets = { all: [0, 1, 2, 3, 4, 5, 6], week: [1, 2, 3, 4, 5], weekend: [0, 6] };
+  document.querySelectorAll('#sheet .day-presets button').forEach(b => b.onclick = () => {
+    sel.splice(0, sel.length, ...presets[b.dataset.preset]); paint();
+  });
+}
+const daysToSave = sel => sel.length >= 7 ? null : [...sel].sort();
+
 function sheetHabit() {
   let chosen = EMOJIS[0];
+  const sel = [0, 1, 2, 3, 4, 5, 6];
   openSheet(`<h3>Novo hábito</h3>
     <form id="f-habit">
-      <div class="field"><label for="hb-name">Nome</label><input class="input" id="hb-name" placeholder="Ex.: Meditar 10 min" maxlength="40" required autocomplete="off"></div>
+      <div class="field"><label for="hb-name">Nome</label><input class="input" id="hb-name" placeholder="Ex.: Jiu-jitsu" maxlength="40" required autocomplete="off"></div>
+      <div class="field"><label>Dias da semana</label>${dayPickerHTML(sel)}</div>
       <div class="field"><label>Ícone</label>${emojiPickerHTML(chosen)}</div>
       <button class="btn primary" type="submit">Criar hábito</button>
     </form>`, () => {
     setTimeout(() => $('#hb-name').focus(), 300);
     wireEmojiPicker(e => { chosen = e; });
+    wireDayPicker(sel);
     $('#f-habit').onsubmit = e => {
       e.preventDefault();
-      state.habits.push({ id: uid(), u: stamp(), name: $('#hb-name').value.trim(), emoji: chosen, done: {}, created: todayKey() });
+      state.habits.push({ id: uid(), u: stamp(), name: $('#hb-name').value.trim(), emoji: chosen, days: daysToSave(sel), done: {}, created: todayKey() });
       save(); closeSheet(); render(); toast('Hábito criado');
     };
   });
 }
 
-function sheetHabitEmoji(h) {
+function sheetHabitEdit(h) {
   let chosen = h.emoji;
-  openSheet(`<h3>Ícone de "${esc(h.name)}"</h3>
-    ${emojiPickerHTML(chosen)}
-    <button class="btn primary" id="emoji-save" style="margin-top:16px">Salvar ícone</button>`, () => {
+  const sel = habitDays(h) ? [...habitDays(h)] : [0, 1, 2, 3, 4, 5, 6];
+  openSheet(`<h3>Editar hábito</h3>
+    <form id="f-habit-edit">
+      <div class="field"><label for="he-name">Nome</label><input class="input" id="he-name" value="${esc(h.name)}" maxlength="40" required autocomplete="off"></div>
+      <div class="field"><label>Dias da semana</label>${dayPickerHTML(sel)}</div>
+      <div class="field"><label>Ícone</label>${emojiPickerHTML(chosen)}</div>
+      <button class="btn primary" type="submit">Salvar</button>
+    </form>`, () => {
     wireEmojiPicker(e => { chosen = e; });
-    $('#emoji-save').onclick = () => {
-      h.emoji = chosen; touch(h);
-      save(); closeSheet(); render(); toast('Ícone trocado');
+    wireDayPicker(sel);
+    $('#f-habit-edit').onsubmit = e => {
+      e.preventDefault();
+      h.name = $('#he-name').value.trim() || h.name;
+      h.emoji = chosen;
+      h.days = daysToSave(sel);
+      touch(h);
+      save(); closeSheet(); render(); toast('Hábito salvo');
     };
   });
 }
@@ -1317,7 +1415,7 @@ document.addEventListener('click', e => {
   const tk = todayKey();
 
   if (d.open) { openByType(d.open); return; }
-  if (d.editEmoji) { const h = state.habits.find(x => x.id === d.editEmoji); if (h) sheetHabitEmoji(h); return; }
+  if (d.editHabit) { const h = state.habits.find(x => x.id === d.editHabit); if (h) sheetHabitEdit(h); return; }
 
   if (d.habit) {
     const h = state.habits.find(x => x.id === d.habit);
@@ -1820,6 +1918,7 @@ function renStreak(id) {
 }
 
 let rtEdit = { morning: false, night: false, blocks: false, ren: false };
+var rtDrag = null;
 
 function ritualCard(key, title) {
   const R = state.routine, L = dayLog(todayKey());
@@ -1836,12 +1935,16 @@ function ritualCard(key, title) {
       </div>
     </div>
     <div class="progress thin" style="margin:0 0 14px"><div style="width:${total ? doneMin / total * 100 : 0}%"></div></div>
-    <div class="list">${items.map(x => `
-      <div class="row ${L.done[x.id] ? 'done' : ''}">
+    ${edit ? `<div class="edit-hint">Toque no nome ou nos minutos para mudar. Arraste pelos pontinhos para reordenar.</div>` : ''}
+    <div class="list" data-list="${key}">${items.map(x => `
+      <div class="row ${L.done[x.id] && !edit ? 'done' : ''}" data-id="${x.id}">
+        ${items.length > 1 ? `<span class="grip" data-grip="${key}" aria-label="Arrastar para mudar a ordem" title="Arrastar">${icon('grip')}</span>` : ''}
         <button class="check ${L.done[x.id] ? 'on' : ''}" data-rt-step="${x.id}" aria-label="Marcar ${esc(x.name)}">${icon('check')}</button>
-        <div class="grow"><div class="t">${esc(x.name)}</div></div>
-        <span class="mins">${fmtMin(+x.min || 0)}</span>
-        ${edit ? `<button class="del" style="opacity:1" data-rt-del="${key}:${x.id}" aria-label="Apagar">${icon('trash')}</button>` : ''}
+        ${edit
+          ? `<input class="inline-edit" data-rt-rename="${key}:${x.id}" value="${esc(x.name)}" maxlength="50" aria-label="Nome do passo">
+             <input class="inline-edit min" type="number" min="1" max="600" inputmode="numeric" data-rt-min="${key}:${x.id}" value="${+x.min || 1}" aria-label="Minutos">
+             <button class="del" style="opacity:1" data-rt-del="${key}:${x.id}" aria-label="Apagar">${icon('trash')}</button>`
+          : `<div class="grow"><div class="t">${esc(x.name)}</div></div><span class="mins">${fmtMin(+x.min || 0)}</span>`}
       </div>`).join('') || `<div class="empty">Nenhum passo. Toque no lápis para adicionar.</div>`}
     </div>
     ${edit ? `<form class="add-row" data-rt-add="${key}">
@@ -1860,11 +1963,16 @@ function blocksCard() {
       <div><div class="card-title">🗓️ Rotina do dia</div><div class="card-sub">${n}/${sorted.length} blocos · do acordar até dormir</div></div>
       <div class="head-actions"><button class="icon-sm ${edit ? 'on' : ''}" data-rt-edit="blocks" aria-label="Editar">${icon('edit')}</button></div>
     </div>
-    <div class="list timeline">${sorted.map(x => `
+    ${edit ? `<div class="edit-hint">A ordem segue o horário: mude a hora e o bloco vai para o lugar certo.</div>` : ''}
+    <div class="list timeline">${sorted.map(x => edit ? `
+      <div class="row" data-id="${x.id}">
+        <input class="inline-edit time" type="time" data-rt-time="${x.id}" value="${esc(x.time)}" aria-label="Horário">
+        <input class="inline-edit" data-rt-rename="blocks:${x.id}" value="${esc(x.name)}" maxlength="50" aria-label="Nome do bloco">
+        <button class="del" style="opacity:1" data-rt-del="blocks:${x.id}" aria-label="Apagar">${icon('trash')}</button>
+      </div>` : `
       <div class="row ${cur && cur.id === x.id ? 'now' : ''} ${L.done[x.id] ? 'done' : ''}">
         <span class="time">${esc(x.time)}</span>
         <div class="grow"><div class="t">${esc(x.name)}${cur && cur.id === x.id ? '<span class="now-tag">AGORA</span>' : ''}</div></div>
-        ${edit ? `<button class="del" style="opacity:1" data-rt-del="blocks:${x.id}" aria-label="Apagar">${icon('trash')}</button>` : ''}
         <button class="check ${L.done[x.id] ? 'on' : ''}" data-rt-step="${x.id}" aria-label="Marcar ${esc(x.name)}">${icon('check')}</button>
       </div>`).join('') || `<div class="empty">Nenhum bloco. Toque no lápis para montar sua rotina.</div>`}
     </div>
@@ -1883,10 +1991,13 @@ function renCard() {
       <div><div class="card-title">🚫 Renúncias</div><div class="card-sub">${kept}/${R.ren.length} mantidas hoje</div></div>
       <div class="head-actions"><button class="icon-sm ${edit ? 'on' : ''}" data-rt-edit="ren" aria-label="Editar">${icon('edit')}</button></div>
     </div>
-    <div class="list">${R.ren.map(x => {
+    ${edit ? `<div class="edit-hint">Toque no nome para mudar. Arraste pelos pontinhos para reordenar.</div>` : ''}
+    <div class="list" data-list="ren">${R.ren.map(x => {
       const v = L.ren[x.id]; const s = renStreak(x.id);
-      return `<div class="row">
-        <div class="grow"><div class="t">${esc(x.name)}</div><div class="s"><span class="streak ${s ? '' : 'off'}" style="margin:0">🔥 ${s} ${s === 1 ? 'dia' : 'dias'}</span></div></div>
+      return `<div class="row" data-id="${x.id}">
+        ${R.ren.length > 1 ? `<span class="grip" data-grip="ren" aria-label="Arrastar para mudar a ordem" title="Arrastar">${icon('grip')}</span>` : ''}
+        ${edit ? `<input class="inline-edit" data-rt-rename="ren:${x.id}" value="${esc(x.name)}" maxlength="50" aria-label="Nome da renúncia">`
+          : `<div class="grow"><div class="t">${esc(x.name)}</div><div class="s"><span class="streak ${s ? '' : 'off'}" style="margin:0">🔥 ${s} ${s === 1 ? 'dia' : 'dias'}</span></div></div>`}
         ${edit ? `<button class="del" style="opacity:1" data-rt-del="ren:${x.id}" aria-label="Apagar">${icon('trash')}</button>` : `
         <div class="ren-btns">
           <button class="ok ${v === 'ok' ? 'on' : ''}" data-rt-ren="${x.id}:ok" aria-label="Mantive">${icon('check')}</button>
@@ -2017,6 +2128,74 @@ document.addEventListener('submit', e => {
   const again = document.querySelector(`[data-rt-add="${sec}"] input[name="name"]`);
   if (again) again.focus();
 });
+/* editar no lugar: nome, minutos e horário */
+document.addEventListener('change', e => {
+  const t = e.target, d = t.dataset;
+  if (!d.rtRename && !d.rtMin && !d.rtTime) return;
+  const R = state.routine;
+  if (d.rtRename) {
+    const [sec, id] = d.rtRename.split(':');
+    const it = R[sec].find(x => x.id === id);
+    const v = t.value.trim();
+    if (!it || !v) { render(); return; }
+    it.name = v;
+  } else if (d.rtMin) {
+    const [sec, id] = d.rtMin.split(':');
+    const it = R[sec].find(x => x.id === id);
+    if (it) it.min = Math.max(1, Math.min(600, parseInt(t.value) || it.min || 1));
+  } else if (d.rtTime) {
+    const it = R.blocks.find(x => x.id === d.rtTime);
+    if (it && /^\d{2}:\d{2}$/.test(t.value)) it.time = t.value;
+  }
+  touchRoutineCfg(); save(); render();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('inline-edit')) e.target.blur();
+});
+
+/* arrastar para reordenar (dedo ou mouse), pelos pontinhos */
+document.addEventListener('pointerdown', e => {
+  const g = e.target.closest('[data-grip]');
+  if (!g || rtDrag) return;
+  e.preventDefault();
+  const row = g.closest('.row'), list = row.parentElement;
+  rtDrag = { sec: g.dataset.grip, row, list, before: [...list.querySelectorAll('.row')].map(r => r.dataset.id), pendingRender: false };
+  row.classList.add('dragging');
+  document.body.classList.add('is-dragging');
+  try { g.setPointerCapture(e.pointerId); } catch (err) {}
+  try { navigator.vibrate && navigator.vibrate(12); } catch (err) {}
+}, { passive: false });
+document.addEventListener('pointermove', e => {
+  if (!rtDrag) return;
+  e.preventDefault();
+  const { row, list } = rtDrag, y = e.clientY;
+  const others = [...list.querySelectorAll('.row')].filter(r => r !== row);
+  let target = null;
+  for (const r of others) { const b = r.getBoundingClientRect(); if (y < b.top + b.height / 2) { target = r; break; } }
+  if (target) { if (row.nextElementSibling !== target) list.insertBefore(row, target); }
+  else if (list.lastElementChild !== row) list.appendChild(row);
+  // rola a tela quando chega perto da borda
+  if (y < 90) window.scrollBy(0, -14);
+  else if (y > window.innerHeight - 140) window.scrollBy(0, 14);
+}, { passive: false });
+function endDrag() {
+  if (!rtDrag) return;
+  const { sec, list, row, before } = rtDrag;
+  const ids = [...list.querySelectorAll('.row')].map(r => r.dataset.id);
+  row.classList.remove('dragging');
+  document.body.classList.remove('is-dragging');
+  rtDrag = null;
+  if (ids.join() !== before.join()) {
+    const byId = new Map(state.routine[sec].map(x => [x.id, x]));
+    state.routine[sec] = ids.map(id => byId.get(id)).filter(Boolean)
+      .concat(state.routine[sec].filter(x => !ids.includes(x.id)));
+    touchRoutineCfg(); save();
+  }
+  render();
+}
+document.addEventListener('pointerup', endDrag);
+document.addEventListener('pointercancel', endDrag);
+
 let noteT;
 document.addEventListener('input', e => {
   if (e.target.id !== 'rt-note') return;
