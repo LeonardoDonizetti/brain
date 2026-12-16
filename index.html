@@ -373,6 +373,10 @@ textarea.input { resize: vertical; min-height: 64px; margin-top: 10px; font-size
 .grip:hover { color: var(--muted); background: rgba(255,255,255,.04); }
 .row.dragging { position: relative; z-index: 5; background: var(--surface); border-color: var(--accent); box-shadow: 0 12px 30px rgba(0,0,0,.55); transform: scale(1.02); }
 .row.dragging .grip { color: var(--accent); cursor: grabbing; }
+.wk-ex.dragging { position: relative; z-index: 5; border-color: var(--accent); box-shadow: 0 16px 40px rgba(0,0,0,.6); transform: scale(1.01); }
+.wk-ex.dragging .grip { color: var(--accent); }
+.wk-ex .grip { margin: -4px 2px -4px -6px; }
+.wk-title { display: flex; align-items: flex-start; gap: 4px; min-width: 0; }
 body.is-dragging, body.is-dragging * { user-select: none; -webkit-user-select: none; cursor: grabbing !important; }
 .inline-edit { flex: 1; min-width: 0; background: var(--bg); border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; font-size: 14px; font-weight: 600; outline: none; }
 .inline-edit:focus { border-color: var(--accent); }
@@ -1375,6 +1379,7 @@ function openSheet(html, onReady) {
   onReady && onReady();
 }
 function closeSheet() {
+  window.__tplReorder = null;
   if (typeof window.__sheetCleanup === 'function') { window.__sheetCleanup(); window.__sheetCleanup = null; }
   $('#sheet').classList.remove('open');
   $('#overlay').classList.remove('open');
@@ -2314,8 +2319,8 @@ document.addEventListener('pointerdown', e => {
   const g = e.target.closest('[data-grip]');
   if (!g || rtDrag) return;
   e.preventDefault();
-  const row = g.closest('.row'), list = row.parentElement;
-  rtDrag = { sec: g.dataset.grip, row, list, before: [...list.querySelectorAll('.row')].map(r => r.dataset.id), pendingRender: false };
+  const row = g.closest('[data-drag-item]') || g.closest('.row'), list = row.parentElement;
+  rtDrag = { sec: g.dataset.grip, row, list, before: dragItems(list).map(r => r.dataset.id), pendingRender: false };
   row.classList.add('dragging');
   document.body.classList.add('is-dragging');
   try { g.setPointerCapture(e.pointerId); } catch (err) {}
@@ -2325,29 +2330,42 @@ document.addEventListener('pointermove', e => {
   if (!rtDrag) return;
   e.preventDefault();
   const { row, list } = rtDrag, y = e.clientY;
-  const others = [...list.querySelectorAll('.row')].filter(r => r !== row);
+  const others = dragItems(list).filter(r => r !== row);
   let target = null;
   for (const r of others) { const b = r.getBoundingClientRect(); if (y < b.top + b.height / 2) { target = r; break; } }
   if (target) { if (row.nextElementSibling !== target) list.insertBefore(row, target); }
   else if (list.lastElementChild !== row) list.appendChild(row);
-  // rola a tela quando chega perto da borda
-  if (y < 90) window.scrollBy(0, -14);
+  // rola a tela (ou a folha aberta) quando chega perto da borda
+  const sheet = row.closest('#sheet');
+  if (sheet) {
+    const b = sheet.getBoundingClientRect();
+    if (y < b.top + 70) sheet.scrollTop -= 14; else if (y > b.bottom - 70) sheet.scrollTop += 14;
+  } else if (y < 90) window.scrollBy(0, -14);
   else if (y > window.innerHeight - 140) window.scrollBy(0, 14);
 }, { passive: false });
+/* itens arrastáveis de uma lista: linhas da rotina ou cartões de exercício */
+function dragItems(list) { return [...list.children].filter(el => el.matches('[data-drag-item], .row')); }
+const reorderBy = (arr, ids) => {
+  const byId = new Map(arr.map(x => [x.id, x]));
+  return ids.map(id => byId.get(id)).filter(Boolean).concat(arr.filter(x => !ids.includes(x.id)));
+};
+/* o que fazer com a nova ordem, conforme a lista */
+const DRAG_APPLY = {
+  wk: ids => { if (gymActive) { gymActive.exercises = reorderBy(gymActive.exercises, ids); saveActive(); } },
+  tpl: ids => { if (window.__tplReorder) window.__tplReorder(ids); },
+};
 function endDrag() {
   if (!rtDrag) return;
   const { sec, list, row, before } = rtDrag;
-  const ids = [...list.querySelectorAll('.row')].map(r => r.dataset.id);
+  const ids = dragItems(list).map(r => r.dataset.id);
   row.classList.remove('dragging');
   document.body.classList.remove('is-dragging');
   rtDrag = null;
   if (ids.join() !== before.join()) {
-    const byId = new Map(state.routine[sec].map(x => [x.id, x]));
-    state.routine[sec] = ids.map(id => byId.get(id)).filter(Boolean)
-      .concat(state.routine[sec].filter(x => !ids.includes(x.id)));
-    touchRoutineCfg(); save();
+    if (DRAG_APPLY[sec]) DRAG_APPLY[sec](ids);
+    else { state.routine[sec] = reorderBy(state.routine[sec], ids); touchRoutineCfg(); save(); }
   }
-  render();
+  if (sec !== 'tpl') render();
 }
 document.addEventListener('pointerup', endDrag);
 document.addEventListener('pointercancel', endDrag);
@@ -2693,12 +2711,15 @@ function renderActiveWorkout() {
       </div>
       <button class="btn sm accent" data-gym="finish">Finalizar</button>
     </div>
-    ${a.exercises.map((e, ei) => {
+    <div id="wk-list">${a.exercises.map((e, ei) => {
       const prev = prevSets(e.name);
-      return `<div class="card wk-ex">
+      return `<div class="card wk-ex" data-drag-item data-id="${e.id}">
         <div class="card-head" style="margin-bottom:8px">
-          <div style="min-width:0"><div class="card-title">${esc(e.name)}</div>
+          <div class="wk-title">
+            ${a.exercises.length > 1 ? `<span class="grip" data-grip="wk" aria-label="Arrastar para mudar a ordem" title="Arrastar">${icon('grip')}</span>` : ''}
+            <div style="min-width:0"><div class="card-title">${esc(e.name)}</div>
             <button class="rest-chip" data-gym="rest:${ei}">⏱ Descanso ${fmtDur(e.rest)}</button></div>
+          </div>
           <button class="icon-sm" data-gym="rmex:${ei}" aria-label="Remover exercício">${icon('trash')}</button>
         </div>
         <div class="set-grid set-head"><span>SÉRIE</span><span>ANTERIOR</span><span>KG</span><span>REPS</span><span></span></div>
@@ -2717,7 +2738,7 @@ function renderActiveWorkout() {
           ${e.sets.length > 1 ? `<button class="link-btn" style="color:var(--muted)" data-gym="rmset:${ei}">Remover última</button>` : ''}
         </div>
       </div>`;
-    }).join('')}
+    }).join('')}</div>
     <button class="btn" style="width:100%" data-gym="addex">${icon('plus')} Adicionar exercício</button>
     <button class="link-btn" style="display:block;margin:18px auto 0;color:var(--red)" data-gym="cancel">Cancelar treino</button>
     <div class="rest-bar hidden" id="rest-bar">
@@ -2874,11 +2895,14 @@ function sheetPickExercise(onPick, title = 'Adicionar exercício') {
 function sheetTemplate(id) {
   const orig = state.gym.templates.find(t => t.id === id);
   const work = orig ? JSON.parse(JSON.stringify(orig)) : { id: uid(), name: '', exercises: [] };
+  work.exercises.forEach(e => { if (!e.id) e.id = uid(); });
   const draw = () => openSheet(`<h3>${orig ? 'Editar ficha' : 'Nova ficha'}</h3>
     <div class="field"><label for="tpl-name">Nome</label><input class="input" id="tpl-name" value="${esc(work.name)}" placeholder="Ex.: Treino A · Peito" maxlength="50"></div>
     <div class="field"><label>Exercícios</label>
+      ${work.exercises.length > 1 ? '<div class="edit-hint" style="margin:0 0 8px">Arraste pelos pontinhos para mudar a ordem.</div>' : ''}
       <div class="list">${work.exercises.map((e, i) => `
-        <div class="row tpl-ex-row">
+        <div class="row tpl-ex-row" data-id="${e.id}">
+          ${work.exercises.length > 1 ? `<span class="grip" data-grip="tpl" aria-label="Arrastar para mudar a ordem" title="Arrastar">${icon('grip')}</span>` : ''}
           <div class="grow"><div class="t">${esc(e.name)}</div></div>
           <label class="mini-field">séries<input class="inline-edit min" type="number" min="1" max="20" data-tpl-sets="${i}" value="${e.sets}"></label>
           <label class="mini-field">desc.<select class="inline-edit" data-tpl-rest="${i}">${[30, 45, 60, 90, 120, 180, 240].map(r => `<option value="${r}" ${r === e.rest ? 'selected' : ''}>${fmtDur(r)}</option>`).join('')}</select></label>
@@ -2894,6 +2918,8 @@ function sheetTemplate(id) {
       document.querySelectorAll('[data-tpl-rest]').forEach(s => work.exercises[+s.dataset.tplRest].rest = +s.value);
     };
     document.querySelectorAll('[data-tpl-del]').forEach(b => b.onclick = () => { sync(); work.exercises.splice(+b.dataset.tplDel, 1); draw(); });
+    // arrastar: guarda o que foi digitado e redesenha na nova ordem
+    window.__tplReorder = ids => { sync(); work.exercises = reorderBy(work.exercises, ids); draw(); };
     $('#tpl-addex').onclick = () => { sync(); sheetPickExercise(n => { work.exercises.push({ id: uid(), name: n, sets: 3, rest: 90 }); draw(); }); };
     $('#tpl-save').onclick = () => {
       sync();
