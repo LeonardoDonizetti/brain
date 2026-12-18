@@ -569,6 +569,80 @@ body.is-dragging, body.is-dragging * { user-select: none; -webkit-user-select: n
 .cond-tip .tip-note { margin-top: 6px; color: #cfd6d3; line-height: 1.4; }
 .cond-empty { text-align: center; color: var(--muted); font-size: 14px; padding: 30px 10px; border: 1px dashed #2c3431; border-radius: 14px; }
 
+/* ===================== LEITURA ===================== */
+.rd-cover { position: relative; display: block; flex-shrink: 0; border-radius: 6px; overflow: hidden; background: #1e2422;
+  box-shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 6px 16px rgba(0,0,0,.35); }
+.rd-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rd-cover b { display: none; }
+.rd-cover.nocover { background: linear-gradient(160deg, hsl(var(--h, 160) 38% 30%), hsl(var(--h, 160) 45% 16%)); }
+.rd-cover.nocover b { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; position: absolute; inset: 8% 10%;
+  font-size: 11px; font-weight: 700; line-height: 1.25; color: rgba(255,255,255,.9); }
+.rd-cover::after { content: ''; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; background: rgba(255,255,255,.12); }
+.rd-cover.sm { width: 44px; height: 66px; }
+.rd-cover.sm.nocover b { font-size: 7px; }
+.rd-cover.md { width: 64px; height: 96px; }
+.rd-cover.lg { width: 100%; aspect-ratio: 2/3; }
+.rd-detail .rd-cover.lg { width: 96px; flex-shrink: 0; }
+.rd-live { display: flex; gap: 16px; align-items: center; margin-bottom: 16px; border-color: #1d3a31; background: linear-gradient(160deg, #10231d, #0d1513); }
+.rd-live .rd-cover.sm { width: 76px; height: 114px; }
+.rd-live-main { flex: 1; min-width: 0; }
+.rd-live-title { font-weight: 700; font-size: 15px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rd-clock { font-size: 46px; font-weight: 700; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; line-height: 1.1; margin: 4px 0 12px; }
+.rd-live-btns { display: flex; gap: 8px; }
+.rd-live-btns .btn { padding: 11px 14px; }
+.rd-reading { display: flex; flex-direction: column; gap: 14px; }
+.rd-book-row { display: flex; gap: 14px; align-items: center; }
+.rd-book-row .grow { min-width: 0; }
+.rd-book-row .t { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rd-book-row .s { font-size: 12.5px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rd-eta { color: #9fb4ab !important; white-space: normal !important; line-height: 1.35; }
+.rd-cover-btn { padding: 0; flex-shrink: 0; }
+.rd-play { flex-shrink: 0; align-self: center; }
+.rd-kpi { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 14px; }
+.rd-kpi .cond-num { font-size: 36px; }
+.rd-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; padding: 14px 0 0; border-top: 1px solid var(--border); }
+.rd-stats b { display: block; font-size: 17px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.rd-stats small { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; line-height: 1.3; }
+.rd-chart svg { display: block; overflow: visible; }
+.rd-chart .gl { stroke: #1f2624; stroke-width: 1; shape-rendering: crispEdges; }
+.rd-chart .ax { font-size: 10.5px; fill: #6f7a75; font-family: inherit; }
+.rd-chart .rd-bar { fill: #2a6f5b; }
+.rd-chart .rd-bar.today { fill: #34e4b4; }
+.rd-chart .rd-avg { stroke: #8b9590; stroke-width: 1; stroke-dasharray: 3 3; }
+.rd-goal { display: flex; align-items: center; gap: 18px; }
+.rd-goal .ring { width: 96px; height: 96px; }
+.rd-tabs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 14px; scrollbar-width: none; }
+.rd-tabs button { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--border); font-size: 13px; font-weight: 600; color: var(--muted); }
+.rd-tabs button span { font-size: 11px; background: rgba(255,255,255,.06); padding: 1px 6px; border-radius: 99px; }
+.rd-tabs button.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+.rd-tabs button.on span { background: rgba(0,0,0,.12); }
+.rd-shelf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 12px; }
+.rd-shelf-item { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 0; min-width: 0; }
+.rd-shelf-t { font-size: 12.5px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rd-shelf-s { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: -3px; }
+.rd-results { max-height: 52vh; overflow-y: auto; margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.rd-result { display: flex; gap: 12px; align-items: center; text-align: left; padding: 8px; border-radius: 12px; background: var(--surface-2); }
+.rd-result .grow { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.rd-result .t { font-weight: 600; font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rd-result .s { font-size: 12px; color: var(--muted); }
+.rd-confirm, .rd-detail { display: flex; gap: 14px; align-items: flex-start; }
+.rd-confirm .grow, .rd-detail .grow { flex: 1; min-width: 0; }
+.rd-stars { display: flex; gap: 2px; margin: 10px 0 4px; }
+.rd-stars button { font-size: 26px; line-height: 1; color: #39423f; padding: 0 2px; transition: transform .12s, color .15s; }
+.rd-stars button.on { color: #ffb547; }
+.rd-stars button:active { transform: scale(.85); }
+.rd-manual-log { margin-top: 10px; font-size: 13px; color: var(--muted); }
+.rd-manual-log summary { cursor: pointer; padding: 4px 0; }
+.rd-sess { display: grid; grid-template-columns: 1fr auto 70px; gap: 10px; font-size: 13px; padding: 8px 2px; border-bottom: 1px solid var(--border); color: #cfd6d3; }
+.rd-sess span:nth-child(n+2) { text-align: right; font-variant-numeric: tabular-nums; }
+.rd-home { display: flex; align-items: center; gap: 12px; }
+.rd-home .grow { flex: 1; min-width: 0; }
+.rd-home .t { font-weight: 700; font-size: 15px; }
+.rd-home .s { font-size: 13px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rd-home-cover { padding: 0; }
+.rd-home-clock { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); }
+@media (min-width: 900px) { .rd-shelf { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+
 /* instalar */
 .install-banner { display: flex; align-items: center; gap: 12px; }
 .install-banner .logo-mark { width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0; }
@@ -754,6 +828,7 @@ button.emoji:active { transform: scale(.9); }
       <a href="#treinos" class="card span-2 gym-banner hidden" id="home-gym"></a>
       <a href="#rotina" class="card span-2 rt-home" id="home-routine"></a>
       <div class="card span-2 water-home" id="home-water"></div>
+      <div class="card span-2 rd-home hidden" id="home-reading"></div>
 
       <div class="card span-2 install-banner hidden" id="install-banner">
         <span class="logo-mark" data-icon="brain"></span>
@@ -838,6 +913,7 @@ button.emoji:active { transform: scale(.9); }
 
   <!-- ===================== HÁBITOS ===================== -->
   <section class="page" id="page-habitos">
+    <div class="seg health-seg"><a href="#habitos" class="active">🔥 Hábitos</a><a href="#leitura">📚 Leitura</a></div>
     <div class="card-head" style="margin-bottom:6px">
       <h1 class="page-title">Hábitos</h1>
       <button class="btn" data-open="habit"><i data-icon="plus" style="width:16px;height:16px;display:inline-grid"></i>Novo</button>
@@ -879,6 +955,9 @@ button.emoji:active { transform: scale(.9); }
       <div class="card" id="rt-rate"></div>
     </div>
   </section>
+
+  <!-- ===================== LEITURA ===================== -->
+  <section class="page" id="page-leitura"></section>
 
   <!-- ===================== SAÚDE ===================== -->
   <section class="page" id="page-treinos"></section>
@@ -1122,6 +1201,7 @@ function activityOn(k) {
   }
   if (state.gym) n += state.gym.workouts.filter(w => w.date === k).length * 2;
   if (state.water && state.water.log[k] && waterOn(k) >= waterGoal(k)) n++;
+  if (state.reading && rdReadOn(k)) n++;
   return n;
 }
 function levelOf(n) {
@@ -1238,6 +1318,7 @@ function renderHome() {
 
   renderHomeRoutine();
   renderHomeHealth();
+  renderHomeReading();
 
   // primeiro os de hoje, depois os que estão de folga
   const habitsSorted = [...state.habits.filter(x => isScheduled(x, tk)), ...state.habits.filter(x => !isScheduled(x, tk))];
@@ -1401,7 +1482,7 @@ function renderConfig() {
 /* =========================================================
    NAVEGAÇÃO (pelo # da URL, ex.: index.html#financas)
    ========================================================= */
-const ROUTES = ['inicio', 'financas', 'habitos', 'tarefas', 'rotina', 'saude', 'treinos', 'corpo', 'agua', 'config'];
+const ROUTES = ['inicio', 'financas', 'habitos', 'leitura', 'tarefas', 'rotina', 'saude', 'treinos', 'corpo', 'agua', 'config'];
 function currentRoute() {
   const r = location.hash.replace('#', '');
   return ROUTES.includes(r) ? r : 'inicio';
@@ -1410,11 +1491,12 @@ function render() {
   if (rtDrag) { rtDrag.pendingRender = true; return; }
   let r = currentRoute();
   if (r === 'saude') { r = lastHealth(); history.replaceState(null, '', '#' + r); }
-  const navR = HEALTH.includes(r) ? 'saude' : r;
+  const navR = HEALTH.includes(r) ? 'saude' : r === 'leitura' ? 'habitos' : r;
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + r));
   document.querySelectorAll('[data-route]').forEach(a => a.classList.toggle('active', a.dataset.route === navR));
   ({ inicio: renderHome, financas: renderFinance, habitos: renderHabits, tarefas: renderTasks, rotina: renderRoutine,
-     treinos: renderTreinos, corpo: renderCorpo, agua: renderAgua, config: renderConfig })[r]();
+     treinos: renderTreinos, corpo: renderCorpo, agua: renderAgua, leitura: renderLeitura, config: renderConfig })[r]();
+  rdEnsureTick();
   ensureGymTick();
   renderInstall();
 }
@@ -1696,7 +1778,8 @@ $('#cfg-import').addEventListener('change', e => {
       state = data;
       state.bank = state.bank || { accounts: [], items: [], lastSync: null, lastError: null };
       state.deleted = { ...prevDeleted, ...(data.deleted || {}) };
-      ensureRoutine(); ensureHealth();
+      ensureRoutine(); ensureHealth(); ensureReading();
+      state.reading.cfgU = stamp();
       state.water.cfgU = stamp();
       Object.values(state.water.log).forEach(d => d.u = stamp());
       state.routine.cfgU = stamp();
@@ -1720,12 +1803,14 @@ $('#cfg-clear-demo').addEventListener('click', () => {
 });
 $('#cfg-reset').addEventListener('click', () => {
   if (!confirm('Apagar TODOS os seus dados? Isso não pode ser desfeito.')) return;
-  [...state.habits, ...state.tx, ...state.tasks, ...(state.gym ? state.gym.workouts : []), ...(state.body ? state.body.weights : [])].forEach(x => tomb(x.id));
+  [...state.habits, ...state.tx, ...state.tasks, ...(state.gym ? state.gym.workouts : []), ...(state.body ? state.body.weights : []),
+   ...(state.reading ? [...state.reading.books, ...state.reading.sessions] : [])].forEach(x => tomb(x.id));
   const waterReset = { ...defaultWater(), cfgU: stamp(), resetAt: stamp() };
   state = { name: state.name, goal: { title: 'Minha meta', sub: '', pct: 0 }, metaU: stamp(), habits: [], tx: [], tasks: [],
     bank: { accounts: [], items: [], lastSync: null, lastError: null }, deleted: state.deleted,
     routine: { ...defaultRoutine(), cfgU: stamp(), resetAt: stamp() },
-    gym: { templates: defaultGym().templates, workouts: [] }, body: { weights: [] }, water: waterReset };
+    gym: { templates: defaultGym().templates, workouts: [] }, body: { weights: [] }, water: waterReset,
+    reading: { cfgU: stamp(), goal: 12, books: [], sessions: [] } };
   save(); renderConfig(); toast('Tudo apagado');
 });
 
@@ -1986,6 +2071,8 @@ function mergeStates(a, b) {
     gym: { templates: list(a.gym?.templates, b.gym?.templates), workouts: list(a.gym?.workouts, b.gym?.workouts) },
     body: { weights: list(a.body?.weights, b.body?.weights) },
     water: mergeWater(a.water, b.water),
+    reading: { ...(mergeReadingCfg(a.reading, b.reading) || { cfgU: 0, goal: 12 }),
+      books: list(a.reading?.books, b.reading?.books), sessions: list(a.reading?.sessions, b.reading?.sessions) },
     bank: { ...(bank || { accounts: [], items: [], lastSync: null }), lastError: a.bank?.lastError ?? null },
     deleted,
   };
@@ -2026,7 +2113,7 @@ async function cloudSync() {
 
     state = next;
     state.bank = state.bank || { accounts: [], items: [], lastSync: null, lastError: null };
-    ensureRoutine(); ensureHealth();
+    ensureRoutine(); ensureHealth(); ensureReading();
     saveLocal();
     if (JSON.stringify(state) !== before) render();
 
@@ -3619,6 +3706,472 @@ function renderHomeHealth() {
 }
 
 
+/* =========================================================
+   LEITURA — estante (como o Skoob/Goodreads), cronômetro e estatísticas
+   (como o Bookly e o StoryGraph)
+   ========================================================= */
+const RD_STATUS = [
+  { k: 'lendo', l: 'Lendo' }, { k: 'quero', l: 'Quero ler' }, { k: 'lido', l: 'Lidos' }, { k: 'abandonado', l: 'Abandonados' },
+];
+const RD_ACTIVE_KEY = 'brain-read-active';
+let rdActive = (() => { try { return JSON.parse(localStorage.getItem(RD_ACTIVE_KEY)); } catch (e) { return null; } })();
+let rdShelf = 'lendo', rdTick = null;
+function rdSaveActive() { try { rdActive ? localStorage.setItem(RD_ACTIVE_KEY, JSON.stringify(rdActive)) : localStorage.removeItem(RD_ACTIVE_KEY); } catch (e) {} }
+function ensureReading() {
+  if (!state.reading) state.reading = { cfgU: 0, goal: 12, books: [], sessions: [] };
+  state.reading.books = state.reading.books || [];
+  state.reading.sessions = state.reading.sessions || [];
+  if (!state.reading.goal) state.reading.goal = 12;
+}
+function mergeReadingCfg(a, b) {
+  if (!a) return b; if (!b) return a;
+  return (b.cfgU || 0) > (a.cfgU || 0) ? { cfgU: b.cfgU, goal: b.goal } : { cfgU: a.cfgU || 0, goal: a.goal };
+}
+
+/* ---------- cálculos ---------- */
+const rdBook = id => state.reading.books.find(b => b.id === id);
+const rdElapsed = () => rdActive ? Math.max(0, (rdActive.acc || 0) + (rdActive.running ? Date.now() - rdActive.lastStart : 0)) / 1000 : 0;
+function rdSessionsSince(days) {
+  const from = keyOf(addDays(today(), -(days - 1)));
+  return state.reading.sessions.filter(s => s.date >= from);
+}
+function rdSecOn(k) { return state.reading.sessions.filter(s => s.date === k).reduce((t, s) => t + (s.dur || 0), 0); }
+function rdReadOn(k) { return state.reading.sessions.some(s => s.date === k); }
+function rdSpeed() { // páginas por hora (sessões com tempo e páginas)
+  const ss = state.reading.sessions.filter(s => s.dur >= 60 && s.to > s.from);
+  const pages = ss.reduce((t, s) => t + (s.to - s.from), 0), hours = ss.reduce((t, s) => t + s.dur, 0) / 3600;
+  return hours > 0 ? pages / hours : 0;
+}
+function rdDailyAvgSec(days = 30) { return rdSessionsSince(days).reduce((t, s) => t + (s.dur || 0), 0) / days; }
+function rdForecast(b) {
+  const left = Math.max(0, (b.pages || 0) - (b.page || 0));
+  const sp = rdSpeed();
+  if (!b.pages || !left || !sp) return null;
+  const hours = left / sp;
+  const perDay = rdDailyAvgSec(14) / 3600;
+  return { hours, days: perDay > 0 ? Math.ceil(hours / perDay) : null };
+}
+const fmtHM = sec => {
+  sec = Math.round(sec);
+  const h = Math.floor(sec / 3600), m = Math.round(sec % 3600 / 60);
+  if (h) return `${h}h${m ? String(m).padStart(2, '0') : ''}`;
+  return `${Math.max(sec > 0 ? 1 : 0, m)} min`;
+};
+const fmtClock = sec => {
+  sec = Math.floor(sec);
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+};
+
+/* capa: imagem do livro ou uma capa desenhada com o título */
+function rdCover(b, cls = '') {
+  if (b.cover) return `<span class="rd-cover ${cls}"><img src="${esc(b.cover)}" alt="" loading="lazy" onerror="this.parentNode.classList.add('nocover');this.remove()"><b>${esc(b.title)}</b></span>`;
+  let h = 0; for (const c of b.title) h = (h * 31 + c.charCodeAt(0)) % 360;
+  return `<span class="rd-cover nocover ${cls}" style="--h:${h}"><b>${esc(b.title)}</b></span>`;
+}
+
+/* ---------- cronômetro ---------- */
+function rdStart(bookId) {
+  if (rdActive && rdActive.bookId !== bookId) {
+    if (!confirm('Já tem uma leitura em andamento. Trocar de livro? O tempo da atual será descartado.')) return;
+  }
+  const b = rdBook(bookId); if (!b) return;
+  if (b.status !== 'lendo') { b.status = 'lendo'; b.started = b.started || todayKey(); touch(b); save(); }
+  rdActive = { bookId, start: Date.now(), acc: 0, lastStart: Date.now(), running: true, fromPage: b.page || 0 };
+  rdSaveActive();
+  location.hash = 'leitura';
+  render(); scrollTo({ top: 0 });
+}
+function rdToggle() {
+  if (!rdActive) return;
+  if (rdActive.running) { rdActive.acc += Date.now() - rdActive.lastStart; rdActive.running = false; }
+  else { rdActive.lastStart = Date.now(); rdActive.running = true; }
+  rdSaveActive(); render();
+}
+function rdStop() {
+  if (!rdActive) return;
+  const b = rdBook(rdActive.bookId);
+  const sec = rdElapsed();
+  if (rdActive.running) { rdActive.acc += Date.now() - rdActive.lastStart; rdActive.running = false; rdSaveActive(); }
+  openSheet(`<h3 style="margin-bottom:4px">Fim da leitura</h3>
+    <p class="card-sub">${b ? esc(b.title) : ''} · ${fmtClock(sec)}</p>
+    <form id="f-rd-stop" style="margin-top:14px">
+      <div class="field"><label for="rd-to">Em que página você parou?</label>
+        <input class="input big-input" id="rd-to" inputmode="numeric" value="${b ? b.page || '' : ''}" placeholder="página" autocomplete="off"></div>
+      ${b && b.pages ? `<p class="card-sub" style="margin:-4px 0 12px">Você começou na página ${rdActive.fromPage} · o livro tem ${b.pages}</p>` : ''}
+      <label class="save-cup"><input type="checkbox" id="rd-done"> Terminei o livro 🎉</label>
+      <button class="btn primary" type="submit" style="margin-top:10px">Salvar leitura</button>
+      <button class="link-btn" type="button" id="rd-discard" style="display:block;margin:14px auto 0;color:var(--red)">Descartar este tempo</button>
+    </form>`, () => {
+    setTimeout(() => { const i = $('#rd-to'); i.focus(); i.select(); }, 300);
+    $('#rd-discard').onclick = () => {
+      if (!confirm('Descartar o tempo desta leitura?')) return;
+      rdActive = null; rdSaveActive(); closeSheet(); render();
+    };
+    $('#f-rd-stop').onsubmit = e => {
+      e.preventDefault();
+      const done = $('#rd-done').checked;
+      let to = Math.round(parseNum($('#rd-to').value));
+      if (b && done && b.pages) to = b.pages;
+      if (b && b.pages) to = Math.min(to, b.pages);
+      const from = rdActive.fromPage || 0;
+      if (sec >= 10 || to > from) {
+        state.reading.sessions.push({ id: uid(), u: stamp(), bookId: rdActive.bookId, date: keyOf(new Date(rdActive.start)), start: rdActive.start, dur: Math.round(sec), from, to: Math.max(from, to) });
+      }
+      if (b) {
+        if (to > 0) b.page = Math.max(b.page || 0, to);
+        if (done) { b.status = 'lido'; b.finished = todayKey(); }
+        touch(b);
+      }
+      rdActive = null; rdSaveActive();
+      save(); closeSheet(); render();
+      toast(done ? 'Livro concluído! 🎉📚' : `Leitura salva · ${fmtHM(sec)}`);
+      if (done && b) setTimeout(() => rdBookSheet(b.id, true), 400);
+    };
+  });
+}
+function rdEnsureTick() {
+  if (rdActive && rdActive.running && !rdTick) rdTick = setInterval(rdTickFn, 1000);
+  if ((!rdActive || !rdActive.running) && rdTick) { clearInterval(rdTick); rdTick = null; }
+}
+function rdTickFn() {
+  const t = fmtClock(rdElapsed());
+  document.querySelectorAll('[data-rd-clock]').forEach(el => el.textContent = t);
+}
+
+/* ---------- tela ---------- */
+function renderLeitura() {
+  ensureReading();
+  rdEnsureTick();
+  const el = $('#page-leitura');
+  const R = state.reading, tk = todayKey();
+  const reading = R.books.filter(b => b.status === 'lendo');
+  const year = String(new Date().getFullYear());
+  const doneYear = R.books.filter(b => b.status === 'lido' && (b.finished || '').startsWith(year)).length;
+  const weekStart = keyOf(addDays(today(), -((today().getDay() + 6) % 7)));
+  const weekSec = R.sessions.filter(s => s.date >= weekStart).reduce((t, s) => t + (s.dur || 0), 0);
+  const s30 = rdSessionsSince(30).filter(s => s.dur > 0);
+  const avgSession = s30.length ? s30.reduce((t, s) => t + s.dur, 0) / s30.length : 0;
+  const speed = rdSpeed();
+  const rStreak = streak(k => rdReadOn(k));
+  const pagesMonth = R.sessions.filter(s => s.date.startsWith(tk.slice(0, 7))).reduce((t, s) => t + Math.max(0, (s.to || 0) - (s.from || 0)), 0);
+  const active = rdActive && rdBook(rdActive.bookId);
+  const counts = Object.fromEntries(RD_STATUS.map(s => [s.k, R.books.filter(b => b.status === s.k).length]));
+  const shelf = R.books.filter(b => b.status === rdShelf)
+    .sort((a, b) => rdShelf === 'lido' ? (b.finished || '').localeCompare(a.finished || '') : (b.u || 0) - (a.u || 0));
+
+  el.innerHTML = growthSeg('leitura') + `
+    ${active ? `
+    <div class="card rd-live">
+      ${rdCover(active, 'sm')}
+      <div class="rd-live-main">
+        <span class="label">${rdActive.running ? 'Lendo agora' : 'Pausado'}</span>
+        <div class="rd-live-title">${esc(active.title)}</div>
+        <div class="rd-clock" data-rd-clock>${fmtClock(rdElapsed())}</div>
+        <div class="rd-live-btns">
+          <button class="btn" data-rd="toggle">${icon(rdActive.running ? 'pause' : 'play')} ${rdActive.running ? 'Pausar' : 'Continuar'}</button>
+          <button class="btn primary" data-rd="stop" style="width:auto;flex:1">${icon('check')} Parar e salvar</button>
+        </div>
+      </div>
+    </div>` : ''}
+
+    <div class="card">
+      <div class="card-head">
+        <div><div class="card-title">Lendo agora</div><div class="card-sub">${reading.length ? `${reading.length} ${reading.length === 1 ? 'livro' : 'livros'}` : 'Nenhum livro em leitura'}</div></div>
+        <button class="btn sm" data-rd="add">${icon('plus')} Livro</button>
+      </div>
+      <div class="rd-reading">${reading.map(b => {
+        const pct = b.pages ? Math.min(100, Math.round((b.page || 0) / b.pages * 100)) : 0;
+        const f = rdForecast(b);
+        return `<div class="rd-book-row">
+          <button class="rd-cover-btn" data-rd="open:${b.id}" aria-label="Abrir ${esc(b.title)}">${rdCover(b, 'md')}</button>
+          <div class="grow">
+            <div class="t">${esc(b.title)}</div>
+            <div class="s">${esc(b.author || '')}</div>
+            <div class="progress thin" style="margin:10px 0 6px"><div style="width:${pct}%"></div></div>
+            <div class="s">${b.pages ? `pág. ${b.page || 0} de ${b.pages} · <b style="color:var(--text)">${pct}%</b>` : `pág. ${b.page || 0}`}</div>
+            ${f ? `<div class="s rd-eta">⏳ faltam ~${fmtHM(f.hours * 3600)}${f.days ? ` · ≈ ${f.days} ${f.days === 1 ? 'dia' : 'dias'} no seu ritmo` : ''}</div>` : ''}
+          </div>
+          ${rdActive && rdActive.bookId === b.id ? '' : `<button class="btn sm accent rd-play" data-rd="start:${b.id}">${icon('play')} Ler</button>`}
+        </div>`;
+      }).join('') || `<div class="empty">Adicione um livro em "Livro" ou mova um da estante para "Lendo".</div>`}</div>
+    </div>
+
+    <div class="grid two-col" style="margin-top:16px">
+      <div class="card">
+        <div class="card-head" style="margin-bottom:10px"><div class="card-title">Seu tempo de leitura</div></div>
+        <div class="rd-kpi">
+          <span class="cond-num">${fmtHM(rdSecOn(tk))}</span>
+          <span class="cond-kpi-side"><span class="cond-kpi-label">lidos hoje</span><span class="cond-delta">${fmtHM(weekSec)} nesta semana</span></span>
+        </div>
+        <div class="rd-stats">
+          <div><b>${fmtHM(rdDailyAvgSec(30))}</b><small>média por dia (30 dias)</small></div>
+          <div><b>${avgSession ? fmtHM(avgSession) : '—'}</b><small>média por sessão</small></div>
+          <div><b>${speed ? Math.round(speed) : '—'}</b><small>páginas por hora</small></div>
+          <div><b>${pagesMonth}</b><small>páginas no mês</small></div>
+          <div><b>🔥 ${rStreak}</b><small>${rStreak === 1 ? 'dia seguido' : 'dias seguidos'} lendo</small></div>
+          <div><b>${R.sessions.length ? fmtHM(R.sessions.reduce((t, s) => t + (s.dur || 0), 0)) : '—'}</b><small>tempo total</small></div>
+        </div>
+        <div class="rd-chart" id="rd-chart"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head" style="margin-bottom:10px">
+          <div class="card-title">Meta de ${year}</div>
+          <button class="icon-sm" data-rd="goal" aria-label="Mudar a meta">${icon('edit')}</button>
+        </div>
+        <div class="rd-goal">
+          <div class="ring">${ring(Math.min(100, doneYear / R.goal * 100), `${doneYear}`, `de ${R.goal}`)}</div>
+          <div>
+            <div class="t" style="font-weight:700;font-size:15px">${doneYear >= R.goal ? 'Meta batida! 🎉' : `Faltam ${R.goal - doneYear} ${R.goal - doneYear === 1 ? 'livro' : 'livros'}`}</div>
+            <div class="s" style="color:var(--muted);font-size:13px;margin-top:4px">${(() => {
+              const dayOfYear = Math.ceil((today() - new Date(today().getFullYear(), 0, 1)) / 864e5) + 1;
+              const expected = R.goal * dayOfYear / 365;
+              const d = Math.round((doneYear - expected) * 10) / 10;
+              return d >= 0.5 ? `${fmtNum(d)} ${d === 1 ? 'livro' : 'livros'} à frente do ritmo` : d <= -0.5 ? `${fmtNum(-d)} ${-d === 1 ? 'livro' : 'livros'} atrás do ritmo` : 'no ritmo certo';
+            })()}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="card-head"><div class="card-title">📚 Estante</div><button class="btn sm" data-rd="add">${icon('plus')} Livro</button></div>
+      <div class="rd-tabs">${RD_STATUS.map(s => `<button class="${s.k === rdShelf ? 'on' : ''}" data-rd="shelf:${s.k}">${s.l}<span>${counts[s.k]}</span></button>`).join('')}</div>
+      <div class="rd-shelf">${shelf.map(b => `
+        <button class="rd-shelf-item" data-rd="open:${b.id}">
+          ${rdCover(b, 'lg')}
+          <span class="rd-shelf-t">${esc(b.title)}</span>
+          <span class="rd-shelf-s">${b.status === 'lido' && b.rating ? '★'.repeat(b.rating) : b.status === 'lendo' && b.pages ? Math.round((b.page || 0) / b.pages * 100) + '%' : esc(b.author || '')}</span>
+        </button>`).join('') || `<div class="empty" style="grid-column:1/-1">Nada em "${RD_STATUS.find(s => s.k === rdShelf).l}" ainda.</div>`}</div>
+    </div>`;
+  paintIcons(el);
+  rdDrawChart();
+}
+
+/* gráfico: minutos por dia nos últimos 14 dias (mesmo estilo limpo da conduta) */
+function rdDrawChart() {
+  const box = document.getElementById('rd-chart'); if (!box) return;
+  const days = Array.from({ length: 14 }, (_, i) => addDays(today(), i - 13));
+  const vals = days.map(d => rdSecOn(keyOf(d)) / 60);
+  const max = Math.max(30, ...vals);
+  const nice = max <= 30 ? 30 : max <= 60 ? 60 : max <= 120 ? 120 : Math.ceil(max / 60) * 60;
+  const W = Math.max(260, box.clientWidth || 320), H = 130, padR = 40, top = 8, bottom = 22;
+  const pw = W - padR, ph = H - top - bottom, slot = pw / 14, bw = Math.max(6, slot * .58);
+  const y = v => top + ph - v / nice * ph;
+  const bar = (x, h) => { const r = Math.min(4, bw / 2, h); return h < 1 ? '' : `M${x},${top + ph} V${top + ph - h + r} Q${x},${top + ph - h} ${x + r},${top + ph - h} H${x + bw - r} Q${x + bw},${top + ph - h} ${x + bw},${top + ph - h + r} V${top + ph} Z`; };
+  const avg = vals.reduce((a, b) => a + b, 0) / 14;
+  box.innerHTML = `<div class="cond-cap" style="margin:16px 0 8px">Minutos por dia · últimos 14 dias</div>
+    <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+      ${[0, nice / 2, nice].map(v => `<line x1="0" x2="${pw + 4}" y1="${y(v)}" y2="${y(v)}" class="gl"/><text x="${W}" y="${y(v) + 4}" text-anchor="end" class="ax">${v >= 60 && v % 60 === 0 ? v / 60 + 'h' : Math.round(v) + 'm'}</text>`).join('')}
+      ${vals.map((v, i) => `<path d="${bar(i * slot + (slot - bw) / 2, v / nice * ph)}" class="${i === 13 ? 'rd-bar today' : 'rd-bar'}"><title>${days[i].getDate()} ${MONTHS[days[i].getMonth()]}: ${Math.round(v)} min</title></path>`).join('')}
+      ${avg > 0 ? `<line x1="0" x2="${pw}" y1="${y(avg)}" y2="${y(avg)}" class="rd-avg"/><text x="2" y="${y(avg) - 5}" class="ax">média ${Math.round(avg)} min</text>` : ''}
+      ${days.map((d, i) => i % 2 === 1 || i === 13 ? `<text x="${i * slot + slot / 2}" y="${H - 6}" text-anchor="middle" class="ax">${i === 13 ? 'hoje' : WDAY[d.getDay()][0].toUpperCase()}</text>` : '').join('')}
+    </svg>`;
+}
+
+/* ---------- adicionar livro: busca com capa (Google Books / Open Library) ---------- */
+async function rdSearch(q) {
+  const out = [];
+  try {
+    const r = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=12&printType=books`);
+    const j = await r.json();
+    for (const it of j.items || []) {
+      const v = it.volumeInfo || {};
+      out.push({
+        title: v.title + (v.subtitle && v.title.length < 40 ? `: ${v.subtitle}` : ''),
+        author: (v.authors || []).join(', '), pages: v.pageCount || 0,
+        cover: v.imageLinks ? (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail || '').replace('http://', 'https://').replace('&edge=curl', '') : '',
+        year: (v.publishedDate || '').slice(0, 4),
+      });
+    }
+  } catch (e) {}
+  if (!out.length) {
+    try {
+      const r = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=12&fields=title,author_name,number_of_pages_median,cover_i,first_publish_year`);
+      const j = await r.json();
+      for (const d of j.docs || []) out.push({
+        title: d.title, author: (d.author_name || []).slice(0, 2).join(', '), pages: d.number_of_pages_median || 0,
+        cover: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '', year: d.first_publish_year || '',
+      });
+    } catch (e) {}
+  }
+  return out;
+}
+function rdAddSheet(prefill) {
+  let timer = null;
+  openSheet(`<h3>Adicionar livro</h3>
+    <input class="input" id="rd-q" placeholder="Buscar por título, autor ou ISBN…" autocomplete="off" value="${esc(prefill || '')}">
+    <div class="rd-results" id="rd-results"><div class="empty">Digite para buscar. A capa e o número de páginas vêm junto.</div></div>
+    <button class="link-btn" id="rd-manual" style="display:block;margin:12px auto 0">Não achou? Adicionar sem buscar</button>`, () => {
+    const q = $('#rd-q');
+    const run = async () => {
+      const text = q.value.trim();
+      if (text.length < 2 || !q.isConnected) return;
+      $('#rd-results').innerHTML = '<div class="empty">Buscando…</div>';
+      const res = await rdSearch(text);
+      // a folha pode ter mudado enquanto buscava
+      if (!q.isConnected || !$('#rd-results') || q.value.trim() !== text) return;
+      $('#rd-results').innerHTML = res.length ? res.map((b, i) => `
+        <button class="rd-result" data-i="${i}">
+          ${rdCover(b, 'sm')}
+          <span class="grow"><span class="t">${esc(b.title)}</span><span class="s">${esc(b.author || 'Autor desconhecido')}${b.year ? ` · ${b.year}` : ''}${b.pages ? ` · ${b.pages} pág.` : ''}</span></span>
+        </button>`).join('') : `<div class="empty">Nada encontrado (ou sem internet). Use "Adicionar sem buscar".</div>`;
+      $('#rd-results').querySelectorAll('[data-i]').forEach(btn => btn.onclick = () => rdConfirmSheet(res[+btn.dataset.i]));
+    };
+    q.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 450); });
+    q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(timer); run(); } });
+    setTimeout(() => q.focus(), 300);
+    if (prefill) run();
+    $('#rd-manual').onclick = () => { clearTimeout(timer); rdConfirmSheet({ title: q.value.trim(), author: '', pages: 0, cover: '' }); };
+  });
+}
+function rdConfirmSheet(b) {
+  let status = rdShelf === 'abandonado' ? 'quero' : rdShelf;
+  openSheet(`<h3>Adicionar à estante</h3>
+    <div class="rd-confirm">${rdCover(b, 'md')}<div class="grow">
+      <input class="input" id="rd-title" value="${esc(b.title)}" placeholder="Título" maxlength="120">
+      <input class="input" id="rd-author" value="${esc(b.author)}" placeholder="Autor" maxlength="80" style="margin-top:8px">
+      <input class="input" id="rd-pages" inputmode="numeric" value="${b.pages || ''}" placeholder="Número de páginas" style="margin-top:8px">
+    </div></div>
+    <div class="field" style="margin-top:14px"><label>Onde colocar</label>
+      <div class="pose-pick" style="grid-template-columns:repeat(3,1fr)">${RD_STATUS.slice(0, 3).map(s => `<button type="button" class="${s.k === status ? 'on' : ''}" data-st="${s.k}">${s.l === 'Lidos' ? 'Lido' : s.l}</button>`).join('')}</div>
+    </div>
+    <button class="btn primary" id="rd-save">Adicionar</button>`, () => {
+    document.querySelectorAll('#sheet [data-st]').forEach(x => x.onclick = () => {
+      status = x.dataset.st;
+      document.querySelectorAll('#sheet [data-st]').forEach(y => y.classList.toggle('on', y === x));
+    });
+    $('#rd-save').onclick = () => {
+      const title = $('#rd-title').value.trim();
+      if (!title) { toast('Coloque o título'); return; }
+      const pages = Math.max(0, Math.round(parseNum($('#rd-pages').value)));
+      const nb = { id: uid(), u: stamp(), title, author: $('#rd-author').value.trim(), pages, page: status === 'lido' ? pages : 0,
+        cover: b.cover || '', status, added: todayKey(), started: status === 'lendo' ? todayKey() : '', finished: status === 'lido' ? todayKey() : '', rating: 0, note: '' };
+      state.reading.books.push(nb);
+      rdShelf = status;
+      save(); closeSheet(); render(); toast('Livro adicionado 📚');
+    };
+  });
+}
+
+/* ---------- detalhes do livro ---------- */
+function rdBookSheet(id, askRating) {
+  const b = rdBook(id); if (!b) return;
+  const ss = state.reading.sessions.filter(s => s.bookId === id).sort((a, c) => (c.start || 0) - (a.start || 0));
+  const total = ss.reduce((t, s) => t + (s.dur || 0), 0);
+  const pct = b.pages ? Math.min(100, Math.round((b.page || 0) / b.pages * 100)) : 0;
+  const f = rdForecast(b);
+  openSheet(`<div class="rd-detail">${rdCover(b, 'lg')}<div class="grow">
+      <h3 style="margin:0 0 4px">${esc(b.title)}</h3>
+      <div class="card-sub">${esc(b.author || '')}${b.pages ? ` · ${b.pages} páginas` : ''}</div>
+      <div class="rd-stars" role="radiogroup" aria-label="Sua nota">${[1, 2, 3, 4, 5].map(n => `<button data-star="${n}" class="${n <= (b.rating || 0) ? 'on' : ''}" aria-label="${n} estrelas">★</button>`).join('')}</div>
+      ${askRating ? '<div class="card-sub" style="color:var(--accent)">Que nota você dá para ele?</div>' : ''}
+    </div></div>
+    <div class="pose-pick" style="grid-template-columns:repeat(4,1fr);margin:14px 0">${RD_STATUS.map(s => `<button class="${s.k === b.status ? 'on' : ''}" data-st="${s.k}">${s.k === 'lido' ? 'Lido' : s.k === 'abandonado' ? 'Abandonei' : s.l}</button>`).join('')}</div>
+    ${b.status === 'lendo' ? `
+      <div class="progress thin" style="margin-bottom:6px"><div style="width:${pct}%"></div></div>
+      <div class="card-sub" style="margin-bottom:10px">${b.pages ? `${pct}% · pág. ${b.page || 0} de ${b.pages}` : `pág. ${b.page || 0}`}${f ? ` · faltam ~${fmtHM(f.hours * 3600)}` : ''}</div>
+      <div class="add-row" style="margin-top:0">
+        <input class="input" id="rd-page" inputmode="numeric" placeholder="Página atual" value="${b.page || ''}">
+        <button class="btn" id="rd-page-save" style="width:auto">Atualizar</button>
+      </div>
+      <details class="rd-manual-log"><summary>Registrar leitura sem cronômetro</summary>
+        <div class="add-row"><input class="input" id="rd-man-min" inputmode="numeric" placeholder="Minutos"><input class="input" id="rd-man-to" inputmode="numeric" placeholder="Parei na pág."><button class="btn" id="rd-man-save" style="width:auto">Salvar</button></div>
+      </details>
+      <button class="btn primary" data-rd="start:${b.id}" style="margin-top:12px">${icon('play')} Começar a ler agora</button>` : ''}
+    <div class="wk-stats" style="margin:16px 0">
+      <div><b>${total ? fmtHM(total) : '—'}</b><small>tempo lendo</small></div>
+      <div><b>${ss.filter(s => s.dur > 0).length}</b><small>sessões</small></div>
+      <div><b>${b.finished && b.started ? Math.max(1, daysBetween(b.started, b.finished) + 1) + ' d' : b.started ? Math.max(1, daysBetween(b.started, todayKey()) + 1) + ' d' : '—'}</b><small>${b.finished ? 'para ler' : 'desde o início'}</small></div>
+    </div>
+    <div class="field"><label for="rd-note">Anotações</label><textarea class="input" id="rd-note" placeholder="Ideias, citações, o que achou…" maxlength="2000">${esc(b.note || '')}</textarea></div>
+    ${ss.length ? `<div class="ex-group">Sessões</div>${ss.slice(0, 8).map(s => `<div class="rd-sess"><span>${niceDate(s.date)}</span><span>${s.dur ? fmtHM(s.dur) : 'só página'}</span><span>${s.to > s.from ? `+${s.to - s.from} pág.` : ''}</span></div>`).join('')}` : ''}
+    <button class="link-btn" id="rd-del" style="display:block;margin:18px auto 0;color:var(--red)">Tirar da estante</button>`, () => {
+    paintIcons($('#sheet-body'));
+    document.querySelectorAll('#sheet [data-star]').forEach(x => x.onclick = () => {
+      const n = +x.dataset.star; b.rating = b.rating === n ? 0 : n; touch(b); save();
+      document.querySelectorAll('#sheet [data-star]').forEach(y => y.classList.toggle('on', +y.dataset.star <= b.rating));
+      render();
+    });
+    document.querySelectorAll('#sheet [data-st]').forEach(x => x.onclick = () => {
+      const st = x.dataset.st; if (st === b.status) return;
+      b.status = st;
+      if (st === 'lendo' && !b.started) b.started = todayKey();
+      if (st === 'lido') { b.finished = todayKey(); if (b.pages) b.page = b.pages; }
+      touch(b); save(); render(); rdBookSheet(id, st === 'lido');
+    });
+    const pageSave = $('#rd-page-save');
+    if (pageSave) pageSave.onclick = () => {
+      let p = Math.round(parseNum($('#rd-page').value)); if (b.pages) p = Math.min(p, b.pages);
+      if (p > (b.page || 0)) state.reading.sessions.push({ id: uid(), u: stamp(), bookId: b.id, date: todayKey(), start: Date.now(), dur: 0, from: b.page || 0, to: p });
+      b.page = p; touch(b);
+      const fin = b.pages && p >= b.pages;
+      if (fin) { b.status = 'lido'; b.finished = todayKey(); }
+      save(); render(); toast(fin ? 'Livro concluído! 🎉' : 'Página atualizada'); rdBookSheet(id, fin);
+    };
+    const manSave = $('#rd-man-save');
+    if (manSave) manSave.onclick = () => {
+      const min = Math.round(parseNum($('#rd-man-min').value));
+      let to = Math.round(parseNum($('#rd-man-to').value)) || (b.page || 0); if (b.pages) to = Math.min(to, b.pages);
+      if (min <= 0) { toast('Coloque os minutos'); return; }
+      state.reading.sessions.push({ id: uid(), u: stamp(), bookId: b.id, date: todayKey(), start: Date.now() - min * 60000, dur: min * 60, from: b.page || 0, to: Math.max(b.page || 0, to) });
+      b.page = Math.max(b.page || 0, to); touch(b);
+      save(); render(); toast(`Leitura de ${min} min salva`); rdBookSheet(id);
+    };
+    let nt; $('#rd-note').addEventListener('input', e => { b.note = e.target.value; touch(b); clearTimeout(nt); nt = setTimeout(save, 600); });
+    $('#rd-del').onclick = () => {
+      if (!confirm(`Tirar "${b.title}" da estante? As sessões de leitura dele também saem.`)) return;
+      tomb(b.id); state.reading.sessions.filter(s => s.bookId === b.id).forEach(s => tomb(s.id));
+      state.reading.books = state.reading.books.filter(x => x.id !== b.id);
+      state.reading.sessions = state.reading.sessions.filter(s => s.bookId !== b.id);
+      if (rdActive && rdActive.bookId === b.id) { rdActive = null; rdSaveActive(); }
+      save(); closeSheet(); render(); toast('Livro removido');
+    };
+  });
+}
+
+/* ---------- cliques ---------- */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-rd]'); if (!t) return;
+  const [act, arg] = t.dataset.rd.split(':');
+  if (act === 'start') { closeSheet(); return rdStart(arg); }
+  if (act === 'toggle') return rdToggle();
+  if (act === 'stop') return rdStop();
+  if (act === 'add') return rdAddSheet();
+  if (act === 'open') return rdBookSheet(arg);
+  if (act === 'shelf') { rdShelf = arg; return render(); }
+  if (act === 'goal') {
+    const v = prompt(`Quantos livros você quer ler em ${new Date().getFullYear()}?`, state.reading.goal);
+    const n = Math.round(parseNum(v));
+    if (n > 0 && n < 1000) { state.reading.goal = n; state.reading.cfgU = stamp(); save(); render(); }
+  }
+});
+
+/* chave Hábitos | Leitura no topo das duas telas */
+function growthSeg(active) {
+  return `<div class="seg health-seg">${[['habitos', '🔥 Hábitos'], ['leitura', '📚 Leitura']].map(([k, l]) => `<a href="#${k}" class="${k === active ? 'active' : ''}">${l}</a>`).join('')}</div>`;
+}
+
+/* atalho no Início */
+function renderHomeReading() {
+  const box = $('#home-reading'); if (!box) return;
+  ensureReading();
+  const a = rdActive && rdBook(rdActive.bookId);
+  const b = a || state.reading.books.filter(x => x.status === 'lendo').sort((x, y) => (y.u || 0) - (x.u || 0))[0];
+  box.classList.toggle('hidden', !b);
+  if (!b) return;
+  const pct = b.pages ? Math.min(100, Math.round((b.page || 0) / b.pages * 100)) : 0;
+  box.innerHTML = `<button class="rd-home-cover" data-rd="open:${b.id}">${rdCover(b, 'sm')}</button>
+    <div class="grow"><div class="t">${a ? (rdActive.running ? 'Lendo agora' : 'Leitura pausada') : 'Continuar lendo'}</div>
+      <div class="s">${esc(b.title)}${b.pages ? ` · ${pct}%` : ''}</div></div>
+    ${a ? `<span class="rd-home-clock" data-rd-clock>${fmtClock(rdElapsed())}</span><button class="btn sm" data-rd="stop">Parar</button>`
+        : `<button class="btn sm accent" data-rd="start:${b.id}">${icon('play')} Ler</button>`}`;
+  paintIcons(box);
+  rdEnsureTick();
+}
+
+
 /* Aviso rápido */
 let toastT;
 function toast(msg) {
@@ -3632,7 +4185,7 @@ function toast(msg) {
    ========================================================= */
 state = load();
 state.bank = state.bank || { accounts: [], items: [], lastSync: null, lastError: null };
-ensureRoutine(); ensureHealth();
+ensureRoutine(); ensureHealth(); ensureReading();
 // transações do banco passam a usar o id do próprio banco (evita duplicar entre aparelhos)
 {
   const seen = new Set();
