@@ -1392,23 +1392,196 @@ const QUOTES = [
   ['A gota fura a pedra, não pela força, mas por cair sempre.', 'Ovídio', 'Cartas do Ponto'],
   ['Não nascemos só para nós mesmos.', 'Cícero', 'Dos deveres'],
   ['Tempo perdido nunca mais se encontra.', 'Benjamin Franklin', 'Almanaque do Pobre Ricardo'],
+  ["Habitue-se a escutar com atenção o que os outros dizem e, tanto quanto possível, a entrar na mente de quem fala.", "Marco Aurélio", "Meditações"],
+  ["Olhe para dentro. Dentro está a fonte do bem, sempre pronta a jorrar, se você continuar cavando.", "Marco Aurélio", "Meditações"],
+  ["Seja como o rochedo contra o qual as ondas quebram sem parar: ele fica firme, e a água se acalma ao redor.", "Marco Aurélio", "Meditações"],
+  ["A vida é breve. O único fruto desta existência é um caráter justo e ações pelo bem comum.", "Marco Aurélio", "Meditações"],
+  ["Não viva como se fosse ter dez mil anos. Enquanto vive, enquanto pode, seja bom.", "Marco Aurélio", "Meditações"],
+  ["O universo é mudança; a vida é opinião.", "Marco Aurélio", "Meditações"],
+  ["Se algo de fora te aflige, não é a coisa que te perturba, mas o seu juízo sobre ela — e esse juízo você pode apagar agora.", "Marco Aurélio", "Meditações"],
+  ["Quanto mais perto da calma, mais perto da força.", "Marco Aurélio", "Meditações"],
+  ["O que não é bom para a colmeia não é bom para a abelha.", "Marco Aurélio", "Meditações"],
+  ["Ame apenas o que te acontece e o que está tecido no seu destino.", "Marco Aurélio", "Meditações"],
+  ["Ninguém se cansa de receber ajuda. Não se canse, então, de ajudar.", "Marco Aurélio", "Meditações"],
+  ["Apague a fantasia. Contenha o impulso. Mantenha a razão no comando.", "Marco Aurélio", "Meditações"],
+  ["A arte de viver se parece mais com a luta do que com a dança.", "Marco Aurélio", "Meditações"],
+  ["É ridículo não fugir da própria maldade, que é possível, e tentar fugir da maldade dos outros, que é impossível.", "Marco Aurélio", "Meditações"],
+  ["Onde é possível viver, é possível viver bem.", "Marco Aurélio", "Meditações"],
+  ["Retire-se para dentro de si mesmo: não há refúgio mais tranquilo do que a própria alma.", "Marco Aurélio", "Meditações"],
+  ["Lembre-se: só o presente é seu. O passado já foi, o futuro ainda não é.", "Marco Aurélio", "Meditações"],
+  ["Se alguém prova que penso ou ajo errado, mudo com alegria. Busco a verdade, que nunca fez mal a ninguém.", "Marco Aurélio", "Meditações"],
+  ["Reivindique a si mesmo: recolha e guarde o tempo que até agora lhe era roubado.", "Sêneca", "Cartas a Lucílio"],
+  ["Só o tempo é verdadeiramente nosso.", "Sêneca", "Cartas a Lucílio"],
+  ["Ande com quem pode torná-lo melhor; receba quem você pode tornar melhor.", "Sêneca", "Cartas a Lucílio"],
+  ["Não é porque as coisas são difíceis que não ousamos; é porque não ousamos que elas são difíceis.", "Sêneca", "Cartas a Lucílio"],
+  ["Você precisa mudar de alma, não de céu.", "Sêneca", "Cartas a Lucílio"],
+  ["O fogo prova o ouro; a adversidade prova os fortes.", "Sêneca", "Sobre a providência"],
+  ["Ninguém me parece mais infeliz do que quem nunca enfrentou uma adversidade.", "Sêneca", "Sobre a providência"],
+  ["A vida é longa, se você sabe usá-la.", "Sêneca", "Sobre a brevidade da vida"],
+  ["O que a razão não curou, muitas vezes o tempo curou.", "Sêneca", "Cartas a Lucílio"],
+  ["Se quer ser amado, ame.", "Sêneca", "Cartas a Lucílio"],
+  ["É a mente que nos torna ricos.", "Sêneca", "Consolação a Hélvia"],
+  ["Não há caminho suave da terra até as estrelas.", "Sêneca", "Hércules furioso"],
+  ["A vida é como uma peça: não importa quanto dura, mas quão bem é representada.", "Sêneca", "Cartas a Lucílio"],
+  ["Quem está em toda parte não está em lugar nenhum.", "Sêneca", "Cartas a Lucílio"],
+  ["Não há gênio sem uma ponta de loucura.", "Sêneca", "Sobre a tranquilidade da alma"],
+  ["A maior parte da vida escorre enquanto fazemos mal; grande parte, enquanto não fazemos nada.", "Sêneca", "Cartas a Lucílio"],
+  ["Enquanto se vive, deve-se aprender a viver.", "Sêneca", "Cartas a Lucílio"],
+  ["A raiva, se não for contida, costuma ser mais danosa do que a ofensa que a provocou.", "Sêneca", "Sobre a ira"],
+  ["O maior remédio para a raiva é a espera.", "Sêneca", "Sobre a ira"],
+  ["Leia poucos livros, mas leia-os a fundo: quem está em toda parte não se fixa em nada.", "Sêneca", "Cartas a Lucílio"],
+  ["Nenhum homem é livre se não é senhor de si mesmo.", "Epicteto", "Fragmentos"],
+  ["Não fale sobre seus princípios; aja de acordo com eles.", "Epicteto", "Manual"],
+  ["Se falarem mal de você, não se defenda. Responda: \"Ele não conhecia meus outros defeitos, senão teria falado deles também\".", "Epicteto", "Manual"],
+  ["São as dificuldades que revelam o que os homens são.", "Epicteto", "Diatribes"],
+  ["Não queira que as coisas aconteçam como você deseja; deseje que aconteçam como acontecem, e você viverá em paz.", "Epicteto", "Manual"],
+  ["Até quando você vai adiar exigir de si mesmo o melhor?", "Epicteto", "Manual"],
+  ["É impossível alguém aprender o que acha que já sabe.", "Epicteto", "Diatribes"],
+  ["Riqueza não é ter muitos bens, mas ter poucos desejos.", "Epicteto", "Fragmentos"],
+  ["Todo hábito se fortalece com a prática: para andar bem, ande; para correr bem, corra.", "Epicteto", "Diatribes"],
+  ["Temos dois ouvidos e uma só boca para ouvir mais e falar menos.", "Zenão de Cítio", "em Diógenes Laércio"],
+  ["Só sei que nada sei.", "Sócrates", "Apologia, de Platão"],
+  ["O começo é a parte mais importante de qualquer trabalho.", "Platão", "A República"],
+  ["A primeira e a melhor das vitórias é vencer a si mesmo.", "Platão", "As Leis"],
+  ["O espanto é o começo da filosofia.", "Platão", "Teeteto"],
+  ["Tornamo-nos construtores construindo, e músicos tocando.", "Aristóteles", "Ética a Nicômaco"],
+  ["As raízes da educação são amargas, mas os frutos são doces.", "Aristóteles", "em Diógenes Laércio"],
+  ["A amizade é uma só alma morando em dois corpos.", "Aristóteles", "em Diógenes Laércio"],
+  ["Todos os homens, por natureza, desejam saber.", "Aristóteles", "Metafísica"],
+  ["Tudo flui.", "Heráclito", "Fragmentos"],
+  ["O caminho para cima e o caminho para baixo são um só.", "Heráclito", "Fragmentos"],
+  ["Os olhos são testemunhas mais exatas que os ouvidos.", "Heráclito", "Fragmentos"],
+  ["Procurei a mim mesmo.", "Heráclito", "Fragmentos"],
+  ["Quem conhece os outros é sábio; quem conhece a si mesmo é iluminado.", "Lao Tsé", "Tao Te Ching"],
+  ["Quem vence os outros é forte; quem vence a si mesmo é poderoso.", "Lao Tsé", "Tao Te Ching"],
+  ["Nada no mundo é mais macio que a água, e nada a supera para vencer o que é duro.", "Lao Tsé", "Tao Te Ching"],
+  ["Quem sabe que tem o bastante é rico.", "Lao Tsé", "Tao Te Ching"],
+  ["A árvore que mal se consegue abraçar nasceu de um broto minúsculo.", "Lao Tsé", "Tao Te Ching"],
+  ["Quem sabe não fala; quem fala não sabe.", "Lao Tsé", "Tao Te Ching"],
+  ["Ao ver alguém digno, pense em se igualar a ele; ao ver alguém indigno, examine a si mesmo.", "Confúcio", "Analectos"],
+  ["Saber o que se sabe e saber o que não se sabe: isso é conhecimento.", "Confúcio", "Analectos"],
+  ["Errar e não corrigir: isso, sim, é errar.", "Confúcio", "Analectos"],
+  ["O homem nobre exige de si mesmo; o mesquinho exige dos outros.", "Confúcio", "Analectos"],
+  ["Não faça aos outros o que não quer que façam a você.", "Confúcio", "Analectos"],
+  ["Estudar e, no tempo certo, praticar o que se estudou: não é um prazer?", "Confúcio", "Analectos"],
+  ["A mente vem antes de tudo; tudo é moldado pela mente.", "Buda", "Dhammapada"],
+  ["O ódio nunca cessa pelo ódio; só cessa pelo amor.", "Buda", "Dhammapada"],
+  ["Gota a gota se enche o pote; pouco a pouco, o sábio se enche de bem.", "Buda", "Dhammapada"],
+  ["Como a rocha firme não se abala com o vento, o sábio não se abala com elogio nem com crítica.", "Buda", "Dhammapada"],
+  ["O esforço é seu; os mestres apenas apontam o caminho.", "Buda", "Dhammapada"],
+  ["Quem teme sofrer já sofre o que teme.", "Montaigne", "Ensaios"],
+  ["Filosofar é aprender a morrer.", "Montaigne", "Ensaios"],
+  ["Que sei eu?", "Montaigne", "Ensaios"],
+  ["A alma que não tem um objetivo definido se perde.", "Montaigne", "Ensaios"],
+  ["Cada homem carrega em si a forma inteira da condição humana.", "Montaigne", "Ensaios"],
+  ["O coração tem razões que a própria razão desconhece.", "Pascal", "Pensamentos"],
+  ["O homem é só um caniço, o mais fraco da natureza; mas é um caniço que pensa.", "Pascal", "Pensamentos"],
+  ["Nunca vivemos de fato: esperamos viver.", "Pascal", "Pensamentos"],
+  ["Fiz esta carta mais longa só porque não tive tempo de fazê-la mais curta.", "Pascal", "Cartas provinciais"],
+  ["Penso, logo existo.", "Descartes", "Discurso do método"],
+  ["Não basta ter um bom espírito; o principal é aplicá-lo bem.", "Descartes", "Discurso do método"],
+  ["Divida cada dificuldade em tantas partes quantas forem possíveis para resolvê-la melhor.", "Descartes", "Discurso do método"],
+  ["Quem não conhece línguas estrangeiras nada sabe da sua própria.", "Goethe", "Máximas e reflexões"],
+  ["Trate as pessoas como são e elas pioram; trate-as como poderiam ser e elas se tornam o que poderiam ser.", "Goethe", "Os anos de aprendizado de Wilhelm Meister"],
+  ["Assim que você confiar em si mesmo, saberá viver.", "Goethe", "Fausto"],
+  ["O que não me mata me fortalece.", "Nietzsche", "Crepúsculo dos ídolos"],
+  ["É preciso ter um caos dentro de si para dar à luz uma estrela dançante.", "Nietzsche", "Assim falou Zaratustra"],
+  ["Sem música, a vida seria um erro.", "Nietzsche", "Crepúsculo dos ídolos"],
+  ["Quem luta com monstros deve cuidar para não se tornar um monstro.", "Nietzsche", "Além do bem e do mal"],
+  ["Todos os grandes pensamentos são concebidos caminhando.", "Nietzsche", "Crepúsculo dos ídolos"],
+  ["Amor fati: não querer nada diferente, nem para a frente, nem para trás, nem por toda a eternidade.", "Nietzsche", "Ecce Homo"],
+  ["O talento acerta um alvo que ninguém mais acerta; o gênio acerta um alvo que ninguém mais vê.", "Schopenhauer", "O mundo como vontade e representação"],
+  ["A vida só pode ser compreendida olhando para trás, mas precisa ser vivida olhando para a frente.", "Kierkegaard", "Diários"],
+  ["Confie em si mesmo: todo coração vibra com essa corda de ferro.", "Emerson", "Autoconfiança"],
+  ["Faça aquilo que você teme, e a morte do medo é certa.", "Emerson", "Sociedade e solidão"],
+  ["Nada de grandioso jamais foi conquistado sem entusiasmo.", "Emerson", "Círculos"],
+  ["Escreva no seu coração que cada dia é o melhor dia do ano.", "Emerson", "Sociedade e solidão"],
+  ["Avance confiante na direção dos seus sonhos e viva a vida que imaginou.", "Thoreau", "Walden"],
+  ["A maioria dos homens leva uma vida de silencioso desespero.", "Thoreau", "Walden"],
+  ["Simplifique, simplifique.", "Thoreau", "Walden"],
+  ["Não basta estar ocupado; as formigas também estão. A pergunta é: ocupado com o quê?", "Thoreau", "Cartas"],
+  ["Um homem é rico na proporção das coisas de que pode abrir mão.", "Thoreau", "Walden"],
+  ["A beleza salvará o mundo.", "Dostoiévski", "O idiota"],
+  ["Ser homem entre os homens, e continuar sendo, sem desanimar diante dos infortúnios: isso é a vida.", "Dostoiévski", "Carta ao irmão"],
+  ["Dar um passo novo, dizer uma palavra nova: é disso que as pessoas mais têm medo.", "Dostoiévski", "Crime e castigo"],
+  ["Os dois guerreiros mais fortes são a paciência e o tempo.", "Tolstói", "Guerra e paz"],
+  ["Por mares nunca de antes navegados.", "Camões", "Os Lusíadas"],
+  ["Cesse tudo o que a Musa antiga canta, que outro valor mais alto se alevanta.", "Camões", "Os Lusíadas"],
+  ["Um fraco rei faz fraca a forte gente.", "Camões", "Os Lusíadas"],
+  ["Matamos o tempo; o tempo nos enterra.", "Machado de Assis", "Memórias póstumas de Brás Cubas"],
+  ["Não te irrites se te pagarem mal um benefício: antes cair das nuvens que de um terceiro andar.", "Machado de Assis", "Memórias póstumas de Brás Cubas"],
+  ["A vida é combate, que os fracos abate, que os fortes, os bravos, só pode exaltar.", "Gonçalves Dias", "Canção do Tamoio"],
+  ["O sertanejo é, antes de tudo, um forte.", "Euclides da Cunha", "Os Sertões"],
+  ["Acima de tudo, sê fiel a ti mesmo.", "Shakespeare", "Hamlet"],
+  ["Há mais coisas entre o céu e a terra do que sonha a nossa vã filosofia.", "Shakespeare", "Hamlet"],
+  ["O mundo inteiro é um palco.", "Shakespeare", "Como gostais"],
+  ["O que está feito não pode ser desfeito.", "Shakespeare", "Macbeth"],
+  ["Os covardes morrem muitas vezes antes da morte; o valente prova a morte uma só vez.", "Shakespeare", "Júlio César"],
+  ["A culpa não está nas estrelas, mas em nós mesmos.", "Shakespeare", "Júlio César"],
+  ["Há uma maré nos assuntos dos homens que, aproveitada na cheia, conduz à fortuna.", "Shakespeare", "Júlio César"],
+  ["Siga o seu caminho e deixe que falem.", "Dante", "Purgatório"],
+  ["Cada um é filho das suas obras.", "Cervantes", "Dom Quixote"],
+  ["Nada é mais poderoso do que uma ideia cujo tempo chegou.", "Victor Hugo", "História de um crime"],
+  ["Nosso coração vive inquieto enquanto não repousa em Ti.", "Santo Agostinho", "Confissões"],
+  ["Duas coisas enchem a alma de admiração: o céu estrelado acima de mim e a lei moral dentro de mim.", "Kant", "Crítica da razão prática"],
+  ["Aja de modo que a regra da sua ação possa valer como lei para todos.", "Kant", "Fundamentação da metafísica dos costumes"],
+  ["Não rir, não chorar, não detestar, mas compreender.", "Espinosa", "Tratado político"],
+  ["A paz não é a ausência de guerra; é uma virtude que nasce da força da alma.", "Espinosa", "Tratado político"],
+  ["Quem começou já fez metade. Ouse saber: comece.", "Horácio", "Epístolas"],
+  ["Lembre-se de manter a mente serena nas horas difíceis.", "Horácio", "Odes"],
+  ["Tenha paciência e seja firme: um dia essa dor lhe será útil.", "Ovídio", "Amores"],
+  ["Enquanto há vida, há esperança.", "Cícero", "Cartas a Ático"],
+  ["A gratidão é a maior das virtudes e a mãe de todas as outras.", "Cícero", "Em defesa de Plâncio"],
+  ["Se você tem um jardim e uma biblioteca, tem tudo de que precisa.", "Cícero", "Cartas aos amigos"],
+  ["Bem feito é melhor do que bem dito.", "Benjamin Franklin", "Almanaque do Pobre Ricardo"],
+  ["Cedo na cama e cedo de pé tornam o homem saudável, rico e sábio.", "Benjamin Franklin", "Almanaque do Pobre Ricardo"],
+  ["Um grama de prevenção vale mais que um quilo de remédio.", "Benjamin Franklin", "Almanaque do Pobre Ricardo"],
+  ["A diligência é a mãe da boa sorte.", "Benjamin Franklin", "Almanaque do Pobre Ricardo"],
+  ["Conheça o inimigo e conheça a si mesmo, e em cem batalhas você não correrá perigo.", "Sun Tzu", "A arte da guerra"],
+  ["A suprema arte da guerra é vencer o inimigo sem lutar.", "Sun Tzu", "A arte da guerra"],
+  ["Hoje é a vitória sobre quem você foi ontem.", "Miyamoto Musashi", "O livro dos cinco anéis"],
+  ["Pense pouco em si mesmo e profundamente no mundo.", "Miyamoto Musashi", "Dokkōdō"],
+  ["Não se arrependa do que já fez.", "Miyamoto Musashi", "Dokkōdō"],
+  ["Sou cidadão do mundo.", "Diógenes", "em Diógenes Laércio"],
+  ["Não estrague o que você tem desejando o que não tem.", "Epicuro", "Sentenças vaticanas"],
+  ["Nada basta para quem acha pouco o suficiente.", "Epicuro", "Fragmentos"],
+  ["A coragem é o começo da ação; a sorte decide o fim.", "Demócrito", "Fragmentos"],
+  ["É preciso cultivar o nosso jardim.", "Voltaire", "Cândido"],
+  ["O ótimo é inimigo do bom.", "Voltaire", "Dicionário filosófico"],
+  ["Conhecimento é poder.", "Francis Bacon", "Meditações sagradas"],
+  ["A leitura faz o homem completo; a conversa, o homem pronto; a escrita, o homem exato.", "Francis Bacon", "Dos estudos"],
 ];
-let quoteOffset = 0;
-function quoteIndex() {
-  const d = new Date(); const day = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
-  // salto que passa por todas as frases sem repetir o autor em seguida
-  const n = QUOTES.length, gcd = (a, b) => b ? gcd(b, a % b) : a;
-  let step = 23; while (gcd(step, n) !== 1) step++;
-  return ((day + quoteOffset) * step % n + n) % n;
+// sorteio "sem reposição": embaralha tudo e só repete depois de mostrar todas
+let quoteCur = -1, quoteHiddenAt = 0;
+function quoteNext() {
+  const n = QUOTES.length;
+  let bag = null;
+  try { bag = JSON.parse(localStorage.getItem('brain-quote-bag') || 'null'); } catch (e) {}
+  if (!bag || bag.n !== n || !Array.isArray(bag.order) || bag.i >= bag.order.length) {
+    const order = [...Array(n).keys()];
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    // não começa a rodada nova com a mesma frase que fechou a anterior
+    if (bag && bag.last === order[0] && n > 1) [order[0], order[1]] = [order[1], order[0]];
+    bag = { n, order, i: 0, last: bag ? bag.last : -1 };
+  }
+  quoteCur = bag.order[bag.i++]; bag.last = quoteCur;
+  try { localStorage.setItem('brain-quote-bag', JSON.stringify(bag)); } catch (e) {}
+  return quoteCur;
 }
 function renderQuote(anim) {
   const box = $('#home-quote'); if (!box) return;
-  const [t, who, src] = QUOTES[quoteIndex()];
+  if (quoteCur < 0 || anim) quoteNext();
+  const [t, who, src] = QUOTES[quoteCur];
   const put = () => { $('#q-text').textContent = t; $('#q-who').innerHTML = `<b>${esc(who)}</b> · ${esc(src)}`; box.classList.remove('fade'); };
   if (!anim) return put();
   box.classList.add('fade'); setTimeout(put, 220);
 }
-document.addEventListener('click', e => { if (e.target.closest('#q-next')) { quoteOffset++; renderQuote(true); } });
+document.addEventListener('click', e => { if (e.target.closest('#q-next')) renderQuote(true); });
+// voltou ao app depois de um tempo fora: frase nova
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { quoteHiddenAt = Date.now(); return; }
+  if (quoteHiddenAt && Date.now() - quoteHiddenAt > 5 * 60000 && currentRoute() === 'inicio') renderQuote(true);
+});
 
 function renderHome() {
   const h = new Date().getHours();
