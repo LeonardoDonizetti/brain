@@ -641,6 +641,17 @@ body.is-dragging, body.is-dragging * { user-select: none; -webkit-user-select: n
 .rd-home .s { font-size: 13px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rd-home-cover { padding: 0; }
 .rd-home-clock { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); }
+.rd-scan-btn { margin-top: 2px; }
+.rd-or { display: flex; align-items: center; gap: 10px; margin: 14px 0 10px; font-size: 12px; color: var(--muted); }
+.rd-or::before, .rd-or::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.scan-box { position: relative; border-radius: 16px; overflow: hidden; background: #000; aspect-ratio: 4/3; }
+.scan-box video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scan-frame { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.scan-frame i { width: 78%; height: 38%; border-radius: 14px; box-shadow: 0 0 0 999px rgba(0,0,0,.45); border: 2px solid rgba(255,255,255,.9); position: relative; overflow: hidden; }
+.scan-frame i::after { content: ''; position: absolute; left: 6%; right: 6%; height: 2px; background: #34e4b4; box-shadow: 0 0 12px #34e4b4; top: 50%; animation: scanline 1.6s ease-in-out infinite; }
+@keyframes scanline { 0%, 100% { top: 18%; } 50% { top: 82%; } }
+.scan-hint { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-size: 13px; font-weight: 600; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.8); padding: 0 12px; }
+.scan-btns { display: flex; gap: 8px; margin-top: 10px; }
 @media (min-width: 900px) { .rd-shelf { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 
 /* instalar */
@@ -3982,7 +3993,8 @@ async function rdSearch(q) {
         title: v.title + (v.subtitle && v.title.length < 40 ? `: ${v.subtitle}` : ''),
         author: (v.authors || []).join(', '), pages: v.pageCount || 0,
         cover: v.imageLinks ? (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail || '').replace('http://', 'https://').replace('&edge=curl', '') : '',
-        year: (v.publishedDate || '').slice(0, 4),
+        year: (v.publishedDate || '').slice(0, 4), publisher: v.publisher || '',
+        isbn: ((v.industryIdentifiers || []).find(x => x.type === 'ISBN_13') || {}).identifier || '',
       });
     }
   } catch (e) {}
@@ -3998,10 +4010,159 @@ async function rdSearch(q) {
   }
   return out;
 }
+/* ---------- ISBN: busca a edição exata (editora, ano, páginas, capa) ---------- */
+function ean13ok(d) { let s = 0; for (let i = 0; i < 12; i++) s += +d[i] * (i % 2 ? 3 : 1); return (10 - s % 10) % 10 === +d[12]; }
+function isbn10to13(d) { const b = '978' + d.slice(0, 9); let s = 0; for (let i = 0; i < 12; i++) s += +b[i] * (i % 2 ? 3 : 1); return b + (10 - s % 10) % 10; }
+function cleanIsbn(v) {
+  const d = String(v || '').toUpperCase().replace(/[^\dX]/g, '');
+  if (d.length === 13 && /^97[89]/.test(d) && ean13ok(d)) return d;
+  if (d.length === 10 && /^\d{9}[\dX]$/.test(d)) return isbn10to13(d);
+  return null;
+}
+// a base brasileira às vezes manda tudo em MAIÚSCULAS: deixa só as iniciais
+function niceCase(t) {
+  t = String(t || '').trim();
+  if (!t || t !== t.toUpperCase() || !/[A-ZÀ-Ú]/.test(t)) return t;
+  const small = ['de', 'da', 'do', 'das', 'dos', 'e', 'a', 'o', 'as', 'os', 'em', 'na', 'no', 'para', 'com', 'por', 'um', 'uma'];
+  return t.toLowerCase().split(' ').map((w, i) => i && small.includes(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+}
+async function rdLookupIsbn(isbn) {
+  const out = { isbn, title: '', author: '', publisher: '', year: '', pages: 0, cover: '' };
+  const fill = o => { for (const k in o) if (o[k] && !out[k]) out[k] = o[k]; };
+  const https = u => (u || '').replace('http://', 'https://').replace('&edge=curl', '');
+  // 1) BrasilAPI: junta CBL, Mercado Editorial, Open Library e Google Books
+  try {
+    const r = await fetch(`https://brasilapi.com.br/api/isbn/v1/${isbn}`);
+    if (r.ok) {
+      const j = await r.json();
+      fill({ title: niceCase(j.title) + (j.subtitle ? `: ${niceCase(j.subtitle)}` : ''), author: (j.authors || []).map(niceCase).join(', '),
+        publisher: niceCase(j.publisher), year: j.year ? String(j.year) : '', pages: j.page_count || 0, cover: https(j.cover_url) });
+    }
+  } catch (e) {}
+  // 2) Google Livros para completar (capa, páginas…)
+  if (!out.title || !out.cover || !out.pages || !out.publisher) {
+    try {
+      const r = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`);
+      const v = ((await r.json()).items || [])[0];
+      if (v) { const i = v.volumeInfo || {}; fill({ title: i.title, author: (i.authors || []).join(', '), publisher: i.publisher,
+        year: (i.publishedDate || '').slice(0, 4), pages: i.pageCount || 0, cover: i.imageLinks ? https(i.imageLinks.thumbnail || i.imageLinks.smallThumbnail) : '' }); }
+    } catch (e) {}
+  }
+  // 3) Open Library por último
+  if (!out.title || !out.cover) {
+    try {
+      const r = await fetch(`https://openlibrary.org/search.json?isbn=${isbn}&fields=title,author_name,publisher,first_publish_year,number_of_pages_median,cover_i`);
+      const d = ((await r.json()).docs || [])[0];
+      if (d) fill({ title: d.title, author: (d.author_name || []).slice(0, 2).join(', '), publisher: (d.publisher || [])[0],
+        year: d.first_publish_year ? String(d.first_publish_year) : '', pages: d.number_of_pages_median || 0,
+        cover: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '' });
+    } catch (e) {}
+  }
+  return out.title ? out : null;
+}
+
+/* ---------- leitor de código de barras ---------- */
+let rdDetectorP = null;
+function rdGetDetector() {
+  if (rdDetectorP) return rdDetectorP;
+  rdDetectorP = (async () => {
+    // nativo (Chrome no Android); senão, a mesma API feita em WebAssembly
+    if ('BarcodeDetector' in window) {
+      try { const f = await window.BarcodeDetector.getSupportedFormats(); if (f.includes('ean_13')) return new window.BarcodeDetector({ formats: ['ean_13', 'upc_a', 'ean_8'] }); } catch (e) {}
+    }
+    const m = await import('https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/es/ponyfill.js');
+    return new m.BarcodeDetector({ formats: ['ean_13'] });
+  })();
+  rdDetectorP.catch(() => { rdDetectorP = null; });
+  return rdDetectorP;
+}
+async function rdFoundIsbn(isbn) {
+  const hint = $('#scan-hint');
+  if (hint) hint.textContent = `Achei ${isbn} · buscando a edição…`;
+  const r = await rdLookupIsbn(isbn);
+  if (r) rdConfirmSheet(r);
+  else { toast('Não achei os dados dessa edição. Preencha você.'); rdConfirmSheet({ isbn, title: '', author: '', publisher: '', year: '', pages: 0, cover: '' }); }
+}
+function rdScanSheet() {
+  let stream = null, alive = true, last = '', hits = 0, timer = null;
+  const stop = () => { alive = false; clearTimeout(timer); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; };
+  openSheet(`<h3>Escanear código de barras</h3>
+    <div class="scan-box"><video id="scan-video" playsinline muted autoplay></video>
+      <div class="scan-frame"><i></i></div>
+      <div class="scan-hint" id="scan-hint">Abrindo a câmera…</div></div>
+    <div class="scan-btns">
+      <button class="btn hidden" id="scan-torch" type="button">🔦 Lanterna</button>
+      <label class="btn" style="flex:1;cursor:pointer">📷 Usar uma foto do código<input type="file" accept="image/*" capture="environment" id="scan-photo" hidden></label>
+    </div>
+    <form class="add-row" id="scan-form">
+      <input class="input" id="scan-isbn" inputmode="numeric" placeholder="Ou digite o ISBN (atrás do livro)" autocomplete="off">
+      <button type="submit" aria-label="Buscar ISBN">${icon('right')}</button>
+    </form>`, async () => {
+    window.__sheetCleanup = stop;
+    const hint = $('#scan-hint'), video = $('#scan-video');
+    const done = isbn => { stop(); try { navigator.vibrate && navigator.vibrate(80); } catch (e) {} rdFoundIsbn(isbn); };
+    $('#scan-form').onsubmit = e => {
+      e.preventDefault();
+      const isbn = cleanIsbn($('#scan-isbn').value);
+      if (!isbn) { toast('ISBN inválido: são 13 números começando com 978 ou 979'); return; }
+      done(isbn);
+    };
+    $('#scan-photo').onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      hint.textContent = 'Lendo a foto…';
+      try {
+        const det = await rdGetDetector();
+        const bmp = await createImageBitmap(f);
+        const codes = await det.detect(bmp);
+        const isbn = codes.map(c => cleanIsbn(c.rawValue)).find(Boolean);
+        if (isbn) done(isbn); else hint.textContent = 'Não achei o código na foto. Tente mais perto e com luz.';
+      } catch (err) { hint.textContent = 'Não consegui ler a foto. Digite o ISBN abaixo.'; }
+    };
+    let det;
+    try {
+      [det, stream] = await Promise.all([rdGetDetector(),
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false })]);
+    } catch (err) {
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      hint.textContent = err && err.name === 'NotAllowedError' ? 'Permita o uso da câmera para escanear, ou use uma foto ou o ISBN.'
+        : det === undefined && !navigator.onLine ? 'Sem internet para carregar o leitor. Digite o ISBN.' : 'Câmera indisponível aqui. Use uma foto ou digite o ISBN.';
+      return;
+    }
+    if (!alive) { stream.getTracks().forEach(t => t.stop()); return; }
+    video.srcObject = stream;
+    try { await video.play(); } catch (e) {}
+    hint.textContent = 'Aponte para o código de barras do livro';
+    const track = stream.getVideoTracks()[0];
+    try {
+      if (track.getCapabilities && track.getCapabilities().torch) {
+        let on = false; const tb = $('#scan-torch'); tb.classList.remove('hidden');
+        tb.onclick = async () => { on = !on; try { await track.applyConstraints({ advanced: [{ torch: on }] }); } catch (e) {} };
+      }
+    } catch (e) {}
+    const loop = async () => {
+      if (!alive) return;
+      try {
+        if (video.readyState >= 2) {
+          const codes = await det.detect(video);
+          const isbn = codes.map(c => cleanIsbn(c.rawValue)).find(Boolean);
+          if (isbn) {
+            hits = isbn === last ? hits + 1 : 1; last = isbn;
+            if (hits >= 2) return done(isbn); // confirma lendo 2 vezes
+          } else if (codes.length) hint.textContent = 'Esse código não é de livro (ISBN começa com 978 ou 979)';
+        }
+      } catch (e) {}
+      timer = setTimeout(loop, 160);
+    };
+    loop();
+  });
+}
+
 function rdAddSheet(prefill) {
   let timer = null;
   openSheet(`<h3>Adicionar livro</h3>
-    <input class="input" id="rd-q" placeholder="Buscar por título, autor ou ISBN…" autocomplete="off" value="${esc(prefill || '')}">
+    <button class="btn primary rd-scan-btn" id="rd-scan" type="button">📷 Escanear código de barras</button>
+    <div class="rd-or"><span>ou busque</span></div>
+    <input class="input" id="rd-q" placeholder="Título, autor ou ISBN…" autocomplete="off" value="${esc(prefill || '')}">
     <div class="rd-results" id="rd-results"><div class="empty">Digite para buscar. A capa e o número de páginas vêm junto.</div></div>
     <button class="link-btn" id="rd-manual" style="display:block;margin:12px auto 0">Não achou? Adicionar sem buscar</button>`, () => {
     const q = $('#rd-q');
@@ -4009,13 +4170,15 @@ function rdAddSheet(prefill) {
       const text = q.value.trim();
       if (text.length < 2 || !q.isConnected) return;
       $('#rd-results').innerHTML = '<div class="empty">Buscando…</div>';
-      const res = await rdSearch(text);
+      // ISBN digitado: vai direto na edição exata
+      const isbn = /^[\d\s-]{10,17}X?$/i.test(text) ? cleanIsbn(text) : null;
+      const res = isbn ? [await rdLookupIsbn(isbn)].filter(Boolean) : await rdSearch(text);
       // a folha pode ter mudado enquanto buscava
       if (!q.isConnected || !$('#rd-results') || q.value.trim() !== text) return;
       $('#rd-results').innerHTML = res.length ? res.map((b, i) => `
         <button class="rd-result" data-i="${i}">
           ${rdCover(b, 'sm')}
-          <span class="grow"><span class="t">${esc(b.title)}</span><span class="s">${esc(b.author || 'Autor desconhecido')}${b.year ? ` · ${b.year}` : ''}${b.pages ? ` · ${b.pages} pág.` : ''}</span></span>
+          <span class="grow"><span class="t">${esc(b.title)}</span><span class="s">${esc(b.author || 'Autor desconhecido')}${b.publisher ? ` · ${esc(b.publisher)}` : ''}${b.year ? ` · ${b.year}` : ''}${b.pages ? ` · ${b.pages} pág.` : ''}</span></span>
         </button>`).join('') : `<div class="empty">Nada encontrado (ou sem internet). Use "Adicionar sem buscar".</div>`;
       $('#rd-results').querySelectorAll('[data-i]').forEach(btn => btn.onclick = () => rdConfirmSheet(res[+btn.dataset.i]));
     };
@@ -4024,6 +4187,7 @@ function rdAddSheet(prefill) {
     setTimeout(() => q.focus(), 300);
     if (prefill) run();
     $('#rd-manual').onclick = () => { clearTimeout(timer); rdConfirmSheet({ title: q.value.trim(), author: '', pages: 0, cover: '' }); };
+    $('#rd-scan').onclick = () => { clearTimeout(timer); rdScanSheet(); };
   });
 }
 function rdConfirmSheet(b) {
@@ -4032,7 +4196,12 @@ function rdConfirmSheet(b) {
     <div class="rd-confirm">${rdCover(b, 'md')}<div class="grow">
       <input class="input" id="rd-title" value="${esc(b.title)}" placeholder="Título" maxlength="120">
       <input class="input" id="rd-author" value="${esc(b.author)}" placeholder="Autor" maxlength="80" style="margin-top:8px">
-      <input class="input" id="rd-pages" inputmode="numeric" value="${b.pages || ''}" placeholder="Número de páginas" style="margin-top:8px">
+      <input class="input" id="rd-publisher" value="${esc(b.publisher || '')}" placeholder="Editora" maxlength="80" style="margin-top:8px">
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <input class="input" id="rd-pages" inputmode="numeric" value="${b.pages || ''}" placeholder="Páginas">
+        <input class="input" id="rd-year" inputmode="numeric" value="${esc(b.year || '')}" placeholder="Ano" maxlength="4" style="width:84px;flex-shrink:0">
+      </div>
+      ${b.isbn ? `<div class="card-sub" style="margin-top:8px">ISBN ${esc(b.isbn)}</div>` : ''}
     </div></div>
     <div class="field" style="margin-top:14px"><label>Onde colocar</label>
       <div class="pose-pick" style="grid-template-columns:repeat(3,1fr)">${RD_STATUS.slice(0, 3).map(s => `<button type="button" class="${s.k === status ? 'on' : ''}" data-st="${s.k}">${s.l === 'Lidos' ? 'Lido' : s.l}</button>`).join('')}</div>
@@ -4047,6 +4216,7 @@ function rdConfirmSheet(b) {
       if (!title) { toast('Coloque o título'); return; }
       const pages = Math.max(0, Math.round(parseNum($('#rd-pages').value)));
       const nb = { id: uid(), u: stamp(), title, author: $('#rd-author').value.trim(), pages, page: status === 'lido' ? pages : 0,
+        publisher: $('#rd-publisher').value.trim(), year: $('#rd-year').value.trim(), isbn: b.isbn || '',
         cover: b.cover || '', status, added: todayKey(), started: status === 'lendo' ? todayKey() : '', finished: status === 'lido' ? todayKey() : '', rating: 0, note: '' };
       state.reading.books.push(nb);
       rdShelf = status;
@@ -4065,6 +4235,7 @@ function rdBookSheet(id, askRating) {
   openSheet(`<div class="rd-detail">${rdCover(b, 'lg')}<div class="grow">
       <h3 style="margin:0 0 4px">${esc(b.title)}</h3>
       <div class="card-sub">${esc(b.author || '')}${b.pages ? ` · ${b.pages} páginas` : ''}</div>
+      ${b.publisher || b.year || b.isbn ? `<div class="card-sub" style="margin-top:2px">${[b.publisher, b.year, b.isbn ? 'ISBN ' + b.isbn : ''].filter(Boolean).map(esc).join(' · ')}</div>` : ''}
       <div class="rd-stars" role="radiogroup" aria-label="Sua nota">${[1, 2, 3, 4, 5].map(n => `<button data-star="${n}" class="${n <= (b.rating || 0) ? 'on' : ''}" aria-label="${n} estrelas">★</button>`).join('')}</div>
       ${askRating ? '<div class="card-sub" style="color:var(--accent)">Que nota você dá para ele?</div>' : ''}
     </div></div>

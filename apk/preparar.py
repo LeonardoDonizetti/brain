@@ -16,7 +16,9 @@ s = s.replace('android:allowBackup="true"', 'android:allowBackup="false"\n      
 perm = ('    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />\n'
         '    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />\n'
         '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n'
-        '    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\n')
+        '    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\n'
+        '    <uses-permission android:name="android.permission.CAMERA" />\n'
+        '    <uses-feature android:name="android.hardware.camera" android:required="false" />\n')
 if 'USE_EXACT_ALARM' not in s:
     s = s.replace('<application', perm + '    <application', 1)
 open(mf, 'w', encoding='utf-8').write(s)
