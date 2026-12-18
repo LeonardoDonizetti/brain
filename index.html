@@ -155,6 +155,20 @@ main { max-width: 1100px; margin: 0 auto; padding: 20px; }
 .empty { color: var(--muted); font-size: 14px; text-align: center; padding: 18px 0; }
 
 /* ===================== INÍCIO ===================== */
+.quote { position: relative; margin: 2px 0 18px; padding: 14px 16px 12px 20px; border-left: 2px solid var(--accent);
+  background: linear-gradient(90deg, rgba(52,228,180,.07), transparent 70%); border-radius: 0 14px 14px 0; transition: opacity .25s ease; }
+.quote.fade { opacity: 0; }
+.quote blockquote { margin: 0; font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
+  font-style: italic; font-size: 17px; line-height: 1.45; color: #e3ece8; text-wrap: pretty; }
+.quote blockquote::before { content: '“'; color: var(--accent); margin-right: 1px; }
+.quote blockquote::after { content: '”'; color: var(--accent); margin-left: 1px; }
+.quote figcaption { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.quote figcaption b { color: #c9d6d1; font-weight: 600; }
+.q-next { flex-shrink: 0; width: 30px; height: 30px; border-radius: 99px; border: 1px solid rgba(255,255,255,.1); background: transparent;
+  color: var(--muted); font-size: 15px; cursor: pointer; display: grid; place-items: center; transition: color .15s, border-color .15s, transform .3s; }
+.q-next:hover { color: var(--accent); border-color: var(--accent); }
+.q-next:active { transform: rotate(180deg); }
+@media (min-width: 900px) { .quote { max-width: 760px; } .quote blockquote { font-size: 18px; } }
 .hero {
   position: relative; overflow: hidden;
   background:
@@ -842,6 +856,10 @@ button.emoji:active { transform: scale(.9); }
   <section class="page" id="page-inicio">
     <h1 class="page-title" id="hello">Olá!</h1>
     <p class="page-sub" id="today-label"></p>
+    <figure class="quote" id="home-quote" aria-live="polite">
+      <blockquote id="q-text"></blockquote>
+      <figcaption><span id="q-who"></span><button class="q-next" id="q-next" type="button" aria-label="Outra frase" title="Outra frase">↻</button></figcaption>
+    </figure>
 
     <div class="grid home-grid">
       <div class="card hero span-2">
@@ -1321,11 +1339,83 @@ function heatmap(levelFn, weeks, size = 'big', titleFn) {
    ========================================================= */
 const $ = s => document.querySelector(s);
 
+/* ---------- frase do dia (clássicos em domínio público, tradução livre) ---------- */
+const QUOTES = [
+  ['A alma se tinge da cor dos seus pensamentos.', 'Marco Aurélio', 'Meditações'],
+  ['O que impede a ação faz a ação avançar. O que está no caminho se torna o caminho.', 'Marco Aurélio', 'Meditações'],
+  ['Chega de discutir como deve ser um homem bom. Seja um.', 'Marco Aurélio', 'Meditações'],
+  ['Quando custar levantar de manhã, lembre: levanto para fazer o trabalho de um ser humano.', 'Marco Aurélio', 'Meditações'],
+  ['A melhor vingança é não se tornar igual a quem te fez mal.', 'Marco Aurélio', 'Meditações'],
+  ['Muito pouco é preciso para uma vida feliz.', 'Marco Aurélio', 'Meditações'],
+  ['Ninguém perde outra vida senão esta que está vivendo agora.', 'Marco Aurélio', 'Meditações'],
+  ['Se não é certo, não faça. Se não é verdade, não diga.', 'Marco Aurélio', 'Meditações'],
+  ['Faça cada coisa como se fosse a última da sua vida.', 'Marco Aurélio', 'Meditações'],
+  ['Não é que tenhamos pouco tempo; é que perdemos muito dele.', 'Sêneca', 'Sobre a brevidade da vida'],
+  ['Sofremos mais na imaginação do que na realidade.', 'Sêneca', 'Cartas a Lucílio'],
+  ['Enquanto adiamos, a vida passa correndo.', 'Sêneca', 'Cartas a Lucílio'],
+  ['Nenhum vento é favorável para quem não sabe a que porto vai.', 'Sêneca', 'Cartas a Lucílio'],
+  ['Ensinando, aprendemos.', 'Sêneca', 'Cartas a Lucílio'],
+  ['Pobre não é quem tem pouco, mas quem deseja sempre mais.', 'Sêneca', 'Cartas a Lucílio'],
+  ['Comece já a viver, e conte cada dia como uma vida inteira.', 'Sêneca', 'Cartas a Lucílio'],
+  ['Às vezes, até viver é um ato de coragem.', 'Sêneca', 'Cartas a Lucílio'],
+  ['Algumas coisas dependem de nós; outras, não.', 'Epicteto', 'Manual'],
+  ['Não são as coisas que nos perturbam, mas o que pensamos sobre elas.', 'Epicteto', 'Manual'],
+  ['Diga primeiro a si mesmo quem você quer ser; depois faça o que precisa ser feito.', 'Epicteto', 'Diatribes'],
+  ['Nada de grandioso nasce de repente; nem a uva, nem o figo.', 'Epicteto', 'Diatribes'],
+  ['Se quer progredir, aceite parecer tolo por um tempo.', 'Epicteto', 'Manual'],
+  ['Uma vida sem exame não vale a pena ser vivida.', 'Sócrates', 'Apologia, de Platão'],
+  ['Uma andorinha só não faz verão, nem um só dia faz alguém feliz.', 'Aristóteles', 'Ética a Nicômaco'],
+  ['Tornamo-nos justos praticando atos justos, e corajosos praticando atos de coragem.', 'Aristóteles', 'Ética a Nicômaco'],
+  ['Ninguém entra duas vezes no mesmo rio.', 'Heráclito', 'Fragmentos'],
+  ['O caráter de um homem é o seu destino.', 'Heráclito', 'Fragmentos'],
+  ['Uma caminhada de mil léguas começa com um único passo.', 'Lao Tsé', 'Tao Te Ching'],
+  ['Aprender sem pensar é inútil; pensar sem aprender é perigoso.', 'Confúcio', 'Analectos'],
+  ['Melhor que vencer mil homens em batalha é vencer a si mesmo.', 'Buda', 'Dhammapada'],
+  ['A coisa mais importante do mundo é saber pertencer a si mesmo.', 'Montaigne', 'Ensaios'],
+  ['Toda a infelicidade dos homens vem de não saberem ficar quietos num quarto.', 'Pascal', 'Pensamentos'],
+  ['Saber não basta, é preciso aplicar. Querer não basta, é preciso fazer.', 'Goethe', 'Os anos de peregrinação de Wilhelm Meister'],
+  ['Quem tem um porquê para viver suporta quase qualquer como.', 'Nietzsche', 'Crepúsculo dos ídolos'],
+  ['Torna-te quem tu és.', 'Nietzsche', 'A gaia ciência'],
+  ['Nada pode lhe trazer paz senão você mesmo.', 'Emerson', 'Autoconfiança'],
+  ['Fui para a floresta porque queria viver de forma deliberada.', 'Thoreau', 'Walden'],
+  ['Acima de tudo, não minta para si mesmo.', 'Dostoiévski', 'Os irmãos Karamázov'],
+  ['Mudam-se os tempos, mudam-se as vontades.', 'Camões', 'Sonetos'],
+  ['Palavras sem obras são tiro sem bala: fazem barulho, mas não ferem.', 'Padre Antônio Vieira', 'Sermão da Sexagésima'],
+  ['Ao vencedor, as batatas!', 'Machado de Assis', 'Quincas Borba'],
+  ['Somos feitos da mesma matéria que os sonhos.', 'Shakespeare', 'A tempestade'],
+  ['Nossas dúvidas são traidoras: nos fazem perder o bem que poderíamos ganhar, por medo de tentar.', 'Shakespeare', 'Medida por medida'],
+  ['Não fostes feitos para viver como brutos, mas para seguir a virtude e o conhecimento.', 'Dante', 'Inferno'],
+  ['Não saia de si; volte para dentro: no homem interior mora a verdade.', 'Santo Agostinho', 'Da verdadeira religião'],
+  ['Ouse saber! Tenha coragem de usar o seu próprio entendimento.', 'Kant', 'O que é o Esclarecimento?'],
+  ['Tudo o que é excelente é tão difícil quanto raro.', 'Espinosa', 'Ética'],
+  ['Aproveite o dia, e confie o mínimo possível no amanhã.', 'Horácio', 'Odes'],
+  ['A gota fura a pedra, não pela força, mas por cair sempre.', 'Ovídio', 'Cartas do Ponto'],
+  ['Não nascemos só para nós mesmos.', 'Cícero', 'Dos deveres'],
+  ['Tempo perdido nunca mais se encontra.', 'Benjamin Franklin', 'Almanaque do Pobre Ricardo'],
+];
+let quoteOffset = 0;
+function quoteIndex() {
+  const d = new Date(); const day = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+  // salto que passa por todas as frases sem repetir o autor em seguida
+  const n = QUOTES.length, gcd = (a, b) => b ? gcd(b, a % b) : a;
+  let step = 23; while (gcd(step, n) !== 1) step++;
+  return ((day + quoteOffset) * step % n + n) % n;
+}
+function renderQuote(anim) {
+  const box = $('#home-quote'); if (!box) return;
+  const [t, who, src] = QUOTES[quoteIndex()];
+  const put = () => { $('#q-text').textContent = t; $('#q-who').innerHTML = `<b>${esc(who)}</b> · ${esc(src)}`; box.classList.remove('fade'); };
+  if (!anim) return put();
+  box.classList.add('fade'); setTimeout(put, 220);
+}
+document.addEventListener('click', e => { if (e.target.closest('#q-next')) { quoteOffset++; renderQuote(true); } });
+
 function renderHome() {
   const h = new Date().getHours();
   const hi = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
   $('#hello').textContent = `${hi}, ${state.name || 'você'}!`;
   $('#today-label').textContent = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  renderQuote();
 
   $('#goal-title').textContent = state.goal.title;
   $('#goal-sub').textContent = state.goal.sub;
