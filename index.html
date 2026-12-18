@@ -641,6 +641,22 @@ body.is-dragging, body.is-dragging * { user-select: none; -webkit-user-select: n
 .rd-home .s { font-size: 13px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rd-home-cover { padding: 0; }
 .rd-home-clock { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); }
+.rd-prog { display: flex; align-items: center; gap: 10px; margin: 10px 0 4px; }
+.rd-prog .progress { flex: 1; height: 8px; margin: 0; }
+.rd-prog b { font-size: 20px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; min-width: 48px; text-align: right; }
+.rd-row-btns { display: flex; gap: 8px; margin-top: 10px; }
+.rd-row-btns .btn.sm { padding: 8px 12px; }
+.pg-big { display: grid; grid-template-columns: 52px 46px 1fr 46px 52px; gap: 6px; align-items: center; margin: 18px 0 12px; }
+.pg-big button { height: 52px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); font-weight: 700; font-size: 15px; }
+.pg-big button:active { transform: scale(.95); }
+.pg-big input { height: 64px; min-width: 0; text-align: center; font-size: 34px; font-weight: 800; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--accent); outline: none; font-variant-numeric: tabular-nums; }
+#pg-range { width: 100%; accent-color: var(--accent); margin: 4px 0 10px; }
+.pg-pct { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.pg-pct b { font-size: 30px; font-weight: 800; color: var(--accent); letter-spacing: -0.03em; }
+.pg-pct span { font-size: 13px; color: var(--muted); text-align: right; }
+.rd-test-card { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: rgba(255,181,71,.08); border: 1px solid rgba(255,181,71,.25); }
+.rd-test-card div { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: #cfd6d3; }
+.rd-test-card b { color: #ffd9a0; font-size: 14px; }
 .rd-scan-btn { margin-top: 2px; }
 .rd-or { display: flex; align-items: center; gap: 10px; margin: 14px 0 10px; font-size: 12px; color: var(--muted); }
 .rd-or::before, .rd-or::after { content: ''; flex: 1; height: 1px; background: var(--border); }
@@ -1570,7 +1586,7 @@ function sheetTx(type) {
     };
     paint();
     document.querySelectorAll('.type-toggle button').forEach(b => b.onclick = () => { type = b.dataset.t; paint(); });
-    setTimeout(() => $('#tx-amount').focus(), 300);
+    setTimeout(() => { const f = $('#tx-amount'); if (f) f.focus(); }, 300);
     $('#f-tx').onsubmit = e => {
       e.preventDefault();
       const amount = parseFloat($('#tx-amount').value.replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
@@ -1590,7 +1606,7 @@ function sheetTask() {
         <select class="input" id="tk-prio"><option value="alta">Alta</option><option value="media" selected>Média</option><option value="baixa">Baixa</option></select></div>
       <button class="btn primary" type="submit">Salvar</button>
     </form>`, () => {
-    setTimeout(() => $('#tk-title').focus(), 300);
+    setTimeout(() => { const f = $('#tk-title'); if (f) f.focus(); }, 300);
     $('#f-task').onsubmit = e => {
       e.preventDefault();
       state.tasks.push({ id: uid(), u: stamp(), title: $('#tk-title').value.trim(), date: $('#tk-date').value, prio: $('#tk-prio').value, done: false });
@@ -1671,7 +1687,7 @@ function sheetHabit() {
       <div class="field"><label>Ícone</label>${emojiPickerHTML(chosen)}</div>
       <button class="btn primary" type="submit">Criar hábito</button>
     </form>`, () => {
-    setTimeout(() => $('#hb-name').focus(), 300);
+    setTimeout(() => { const f = $('#hb-name'); if (f) f.focus(); }, 300);
     wireEmojiPicker(e => { chosen = e; });
     wireDayPicker(sel);
     $('#f-habit').onsubmit = e => {
@@ -3679,7 +3695,7 @@ document.addEventListener('click', e => {
       const toggle = () => $('#wc-cup').classList.toggle('hidden', !$('#wc-save').checked);
       $('#wc-save').onchange = toggle; toggle();
       document.querySelectorAll('.quick-ml button').forEach(b => b.onclick = () => { $('#wc-ml').value = b.dataset.ml; });
-      setTimeout(() => $('#wc-ml').focus(), 300);
+      setTimeout(() => { const f = $('#wc-ml'); if (f) f.focus(); }, 300);
       $('#f-water-custom').onsubmit = ev => {
         ev.preventDefault();
         const ml = Math.round(parseNum($('#wc-ml').value));
@@ -3736,7 +3752,8 @@ function ensureReading() {
 }
 function mergeReadingCfg(a, b) {
   if (!a) return b; if (!b) return a;
-  return (b.cfgU || 0) > (a.cfgU || 0) ? { cfgU: b.cfgU, goal: b.goal } : { cfgU: a.cfgU || 0, goal: a.goal };
+  const c = (b.cfgU || 0) > (a.cfgU || 0) ? b : a;
+  return { cfgU: c.cfgU || 0, goal: c.goal, testSpeed: c.testSpeed || 0 };
 }
 
 /* ---------- cálculos ---------- */
@@ -3751,7 +3768,8 @@ function rdReadOn(k) { return state.reading.sessions.some(s => s.date === k); }
 function rdSpeed() { // páginas por hora (sessões com tempo e páginas)
   const ss = state.reading.sessions.filter(s => s.dur >= 60 && s.to > s.from);
   const pages = ss.reduce((t, s) => t + (s.to - s.from), 0), hours = ss.reduce((t, s) => t + s.dur, 0) / 3600;
-  return hours > 0 ? pages / hours : 0;
+  if (hours > 0) return pages / hours;
+  return state.reading.testSpeed || 0; // resultado do "teste de leitura", se ainda não há sessões
 }
 function rdDailyAvgSec(days = 30) { return rdSessionsSince(days).reduce((t, s) => t + (s.dur || 0), 0) / days; }
 function rdForecast(b) {
@@ -3814,7 +3832,7 @@ function rdStop() {
       <button class="btn primary" type="submit" style="margin-top:10px">Salvar leitura</button>
       <button class="link-btn" type="button" id="rd-discard" style="display:block;margin:14px auto 0;color:var(--red)">Descartar este tempo</button>
     </form>`, () => {
-    setTimeout(() => { const i = $('#rd-to'); i.focus(); i.select(); }, 300);
+    setTimeout(() => { const i = $('#rd-to'); if (i) { i.focus(); i.select(); } }, 300);
     $('#rd-discard').onclick = () => {
       if (!confirm('Descartar o tempo desta leitura?')) return;
       rdActive = null; rdSaveActive(); closeSheet(); render();
@@ -3899,11 +3917,17 @@ function renderLeitura() {
           <div class="grow">
             <div class="t">${esc(b.title)}</div>
             <div class="s">${esc(b.author || '')}</div>
-            <div class="progress thin" style="margin:10px 0 6px"><div style="width:${pct}%"></div></div>
-            <div class="s">${b.pages ? `pág. ${b.page || 0} de ${b.pages} · <b style="color:var(--text)">${pct}%</b>` : `pág. ${b.page || 0}`}</div>
-            ${f ? `<div class="s rd-eta">⏳ faltam ~${fmtHM(f.hours * 3600)}${f.days ? ` · ≈ ${f.days} ${f.days === 1 ? 'dia' : 'dias'} no seu ritmo` : ''}</div>` : ''}
+            <div class="rd-prog">
+              <div class="progress"><div style="width:${pct}%"></div></div>
+              <b>${b.pages ? pct + '%' : '—'}</b>
+            </div>
+            <div class="s">${b.pages ? `pág. ${b.page || 0} de ${b.pages} · faltam ${b.pages - (b.page || 0)}` : `pág. ${b.page || 0} · toque em Marcar página para pôr o total`}</div>
+            ${f ? `<div class="s rd-eta">⏳ ~${fmtHM(f.hours * 3600)} de leitura${f.days ? ` · ≈ ${f.days} ${f.days === 1 ? 'dia' : 'dias'} no seu ritmo` : ''}</div>` : ''}
+            <div class="rd-row-btns">
+              <button class="btn sm" data-rd="page:${b.id}">📍 Marcar página</button>
+              ${rdActive && rdActive.bookId === b.id ? '' : `<button class="btn sm accent" data-rd="start:${b.id}">${icon('play')} Ler</button>`}
+            </div>
           </div>
-          ${rdActive && rdActive.bookId === b.id ? '' : `<button class="btn sm accent rd-play" data-rd="start:${b.id}">${icon('play')} Ler</button>`}
         </div>`;
       }).join('') || `<div class="empty">Adicione um livro em "Livro" ou mova um da estante para "Lendo".</div>`}</div>
     </div>
@@ -4243,10 +4267,11 @@ function rdBookSheet(id, askRating) {
     ${b.status === 'lendo' ? `
       <div class="progress thin" style="margin-bottom:6px"><div style="width:${pct}%"></div></div>
       <div class="card-sub" style="margin-bottom:10px">${b.pages ? `${pct}% · pág. ${b.page || 0} de ${b.pages}` : `pág. ${b.page || 0}`}${f ? ` · faltam ~${fmtHM(f.hours * 3600)}` : ''}</div>
-      <div class="add-row" style="margin-top:0">
-        <input class="input" id="rd-page" inputmode="numeric" placeholder="Página atual" value="${b.page || ''}">
-        <button class="btn" id="rd-page-save" style="width:auto">Atualizar</button>
-      </div>
+      <button class="btn" data-rd="page:${b.id}" style="width:100%">📍 Marcar página</button>
+      ${!rdSpeed() ? `<div class="rd-test-card">
+        <div><b>Livro físico?</b><span>Faça o teste para descobrir quantas horas você precisa para terminar.</span></div>
+        <button class="btn sm" data-rd="test:${b.id}">⏱ Fazer teste</button>
+      </div>` : ''}
       <details class="rd-manual-log"><summary>Registrar leitura sem cronômetro</summary>
         <div class="add-row"><input class="input" id="rd-man-min" inputmode="numeric" placeholder="Minutos"><input class="input" id="rd-man-to" inputmode="numeric" placeholder="Parei na pág."><button class="btn" id="rd-man-save" style="width:auto">Salvar</button></div>
       </details>
@@ -4272,15 +4297,7 @@ function rdBookSheet(id, askRating) {
       if (st === 'lido') { b.finished = todayKey(); if (b.pages) b.page = b.pages; }
       touch(b); save(); render(); rdBookSheet(id, st === 'lido');
     });
-    const pageSave = $('#rd-page-save');
-    if (pageSave) pageSave.onclick = () => {
-      let p = Math.round(parseNum($('#rd-page').value)); if (b.pages) p = Math.min(p, b.pages);
-      if (p > (b.page || 0)) state.reading.sessions.push({ id: uid(), u: stamp(), bookId: b.id, date: todayKey(), start: Date.now(), dur: 0, from: b.page || 0, to: p });
-      b.page = p; touch(b);
-      const fin = b.pages && p >= b.pages;
-      if (fin) { b.status = 'lido'; b.finished = todayKey(); }
-      save(); render(); toast(fin ? 'Livro concluído! 🎉' : 'Página atualizada'); rdBookSheet(id, fin);
-    };
+
     const manSave = $('#rd-man-save');
     if (manSave) manSave.onclick = () => {
       const min = Math.round(parseNum($('#rd-man-min').value));
@@ -4302,10 +4319,109 @@ function rdBookSheet(id, askRating) {
   });
 }
 
+/* ---------- marcar página (rápido, com % ao vivo) ---------- */
+function rdSetPage(b, p, total) {
+  if (total > 0 && total !== b.pages) b.pages = total;
+  if (b.pages) p = Math.min(p, b.pages);
+  p = Math.max(0, p);
+  if (p > (b.page || 0)) state.reading.sessions.push({ id: uid(), u: stamp(), bookId: b.id, date: todayKey(), start: Date.now(), dur: 0, from: b.page || 0, to: p });
+  b.page = p; touch(b);
+  const fin = !!(b.pages && p >= b.pages);
+  if (fin) { b.status = 'lido'; b.finished = todayKey(); }
+  save(); render();
+  return fin;
+}
+function rdPageSheet(id) {
+  const b = rdBook(id); if (!b) return;
+  let page = b.page || 0, total = b.pages || 0;
+  openSheet(`<h3 style="margin-bottom:2px">Em que página você está?</h3>
+    <p class="card-sub">${esc(b.title)}</p>
+    ${!total ? `<div class="field" style="margin-top:14px"><label for="pg-total">Quantas páginas o livro tem?</label>
+      <input class="input" id="pg-total" inputmode="numeric" placeholder="Total de páginas"></div>` : ''}
+    <div class="pg-big">
+      <button type="button" data-d="-10">−10</button><button type="button" data-d="-1">−1</button>
+      <input id="pg-in" inputmode="numeric" value="${page}" aria-label="Página atual">
+      <button type="button" data-d="1">+1</button><button type="button" data-d="10">+10</button>
+    </div>
+    <input type="range" id="pg-range" min="0" max="${total || 100}" value="${page}" class="${total ? '' : 'hidden'}">
+    <div class="pg-pct"><b id="pg-pct"></b><span id="pg-left"></span></div>
+    <button class="btn primary" id="pg-save">Salvar página</button>`, () => {
+    const inp = $('#pg-in'), rng = $('#pg-range');
+    const paint = (from) => {
+      if (total) page = Math.min(page, total);
+      page = Math.max(0, page);
+      if (from !== 'in') inp.value = page;
+      if (total) { rng.max = total; rng.value = page; rng.classList.remove('hidden'); }
+      const pct = total ? Math.round(page / total * 100) : null;
+      $('#pg-pct').textContent = pct == null ? '—' : pct + '%';
+      $('#pg-left').textContent = total ? (page >= total ? 'Livro terminado 🎉' : `faltam ${total - page} páginas`) : 'coloque o total para ver a %';
+      const sp = rdSpeed();
+      if (total && sp && page < total) $('#pg-left').textContent += ` · ~${fmtHM((total - page) / sp * 3600)}`;
+    };
+    document.querySelectorAll('#sheet .pg-big [data-d]').forEach(x => x.onclick = () => { page = (parseInt(inp.value) || 0) + (+x.dataset.d); paint(); });
+    inp.addEventListener('input', () => { page = parseInt(inp.value.replace(/\D/g, '')) || 0; paint('in'); });
+    inp.addEventListener('focus', () => inp.select());
+    rng.addEventListener('input', () => { page = +rng.value; paint(); });
+    const tot = $('#pg-total');
+    if (tot) tot.addEventListener('input', () => { total = parseInt(tot.value.replace(/\D/g, '')) || 0; paint(); });
+    paint();
+    $('#pg-save').onclick = () => {
+      const fin = rdSetPage(b, page, total);
+      closeSheet();
+      toast(fin ? 'Livro concluído! 🎉' : `Página ${page}${total ? ` · ${Math.round(page / total * 100)}%` : ''}`);
+      if (fin) setTimeout(() => rdBookSheet(b.id, true), 350);
+    };
+  });
+}
+
+/* ---------- teste de leitura (para livro físico, antes de ter sessões) ---------- */
+function rdTestSheet(id) {
+  const b = rdBook(id);
+  let start = 0, t = null;
+  const stopT = () => clearInterval(t);
+  openSheet(`<h3 style="margin-bottom:2px">Teste de leitura</h3>
+    <p class="card-sub">Leia normalmente por alguns minutos (2 páginas ou mais). Depois diga quantas leu.</p>
+    <div class="rd-clock" id="tst-clock" style="text-align:center;margin:18px 0">00:00</div>
+    <button class="btn primary" id="tst-go">▶ Começar</button>
+    <form id="tst-form" class="hidden" style="margin-top:12px">
+      <div class="field"><label for="tst-pages">Quantas páginas você leu?</label><input class="input big-input" id="tst-pages" inputmode="numeric" placeholder="páginas"></div>
+      <button class="btn primary" type="submit">Ver resultado</button>
+    </form>`, () => {
+    window.__sheetCleanup = stopT;
+    $('#tst-go').onclick = () => {
+      if (!start) {
+        start = Date.now(); $('#tst-go').textContent = '■ Terminei de ler';
+        t = setInterval(() => { $('#tst-clock').textContent = fmtClock((Date.now() - start) / 1000); }, 500);
+      } else {
+        stopT(); $('#tst-go').classList.add('hidden'); $('#tst-form').classList.remove('hidden');
+        setTimeout(() => { const f = $('#tst-pages'); if (f) f.focus(); }, 100);
+      }
+    };
+    $('#tst-form').onsubmit = e => {
+      e.preventDefault();
+      const pages = parseNum($('#tst-pages').value), sec = (Date.now() - start) / 1000;
+      if (pages <= 0 || sec < 30) { toast(sec < 30 ? 'Leia pelo menos 30 segundos' : 'Coloque as páginas'); return; }
+      const sp = pages / (sec / 3600);
+      state.reading.testSpeed = Math.round(sp * 10) / 10; state.reading.cfgU = stamp();
+      save(); render();
+      const left = b && b.pages ? b.pages - (b.page || 0) : 0;
+      openSheet(`<div style="text-align:center">
+          <div style="font-size:46px;margin:8px 0">⏱</div>
+          <h3 style="margin-bottom:6px">Você lê ~${Math.round(sp)} páginas por hora</h3>
+          ${left > 0 ? `<p class="card-sub" style="font-size:15px">Para terminar <b style="color:var(--text)">${esc(b.title)}</b> faltam cerca de <b style="color:var(--accent)">${fmtHM(left / sp * 3600)}</b> de leitura.</p>` : ''}
+          <p class="card-sub" style="margin-top:10px">Esse número melhora sozinho conforme você usa o cronômetro.</p>
+        </div>
+        <button class="btn primary" style="margin-top:16px" onclick="closeSheet()">Fechar</button>`);
+    };
+  });
+}
+
 /* ---------- cliques ---------- */
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-rd]'); if (!t) return;
   const [act, arg] = t.dataset.rd.split(':');
+  if (act === 'page') return rdPageSheet(arg);
+  if (act === 'test') return rdTestSheet(arg);
   if (act === 'start') { closeSheet(); return rdStart(arg); }
   if (act === 'toggle') return rdToggle();
   if (act === 'stop') return rdStop();
