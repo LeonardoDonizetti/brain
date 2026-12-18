@@ -510,6 +510,52 @@ body.is-dragging, body.is-dragging * { user-select: none; -webkit-user-select: n
   .water-got { font-size: 30px; }
 }
 
+/* gráfico da conduta */
+.cond { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
+.cond-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.cond-stats { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.cond-stats > div { background: var(--surface-2); border-radius: 14px; padding: 10px 10px 9px; min-width: 0; }
+.cond-stats b { display: block; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.cond-stats small { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); margin-top: 3px; white-space: nowrap; }
+.cond-hero { background: linear-gradient(150deg, rgba(52,228,180,.14), rgba(52,228,180,.03)) !important; border: 1px solid rgba(52,228,180,.22); }
+.cond-hero b { font-size: 26px; color: var(--accent); }
+.cond-delta { display: inline-block; margin-top: 6px; font-size: 11px; font-weight: 700; color: var(--muted); }
+.cond-delta.up { color: var(--accent); } .cond-delta.down { color: var(--red); }
+.dot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+.dot.pos { background: var(--accent); } .dot.neg { background: var(--red); }
+.cond-chart { position: relative; width: 100%; touch-action: pan-y; }
+.cond-chart svg { display: block; overflow: visible; }
+.cond-chart .b-pos { fill: var(--accent); }
+.cond-chart .b-neg { fill: var(--red); }
+.cond-chart .b-none { fill: #3a4441; }
+.cond-chart .zero { stroke: #4a5551; stroke-width: 1; }
+.cond-chart .grid { stroke: #232a28; stroke-width: 1; stroke-dasharray: 2 4; }
+.cond-chart .grid.faint { stroke: #1c2220; }
+.cond-chart .ma { fill: none; stroke: #e9eeec; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+.cond-chart .ma-end { fill: #e9eeec; stroke: var(--surface); stroke-width: 2; }
+.cond-chart .ax { font-size: 11px; fill: #7f8a85; font-family: inherit; }
+.cond-chart .hover-col { fill: rgba(255,255,255,.05); transition: opacity .15s; }
+.cond-tip { position: absolute; z-index: 3; pointer-events: none; max-width: 230px; background: #222826; border: 1px solid #333b38;
+  border-radius: 12px; padding: 9px 11px; box-shadow: 0 10px 26px rgba(0,0,0,.5); font-size: 12px; display: flex; flex-direction: column; gap: 4px; }
+.cond-tip b { font-size: 13px; }
+.cond-tip small { color: var(--muted); }
+.cond-tip em { color: #cfd6d3; font-style: normal; line-height: 1.4; }
+.pill { align-self: flex-start; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--surface-2); color: var(--muted); }
+.pill.pos { background: var(--accent-dim); color: var(--accent); } .pill.neg { background: var(--red-dim); color: var(--red); }
+.cond-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: #cfd6d3; margin-top: 6px; }
+.cond-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.cond-legend .muted { color: var(--muted); margin-left: auto; }
+.sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.sw.pos { background: var(--accent); } .sw.neg { background: var(--red); }
+.sw.line { width: 16px; height: 2px; border-radius: 2px; background: #e9eeec; }
+.cond-empty { text-align: center; color: var(--muted); font-size: 14px; padding: 28px 10px; background: var(--surface-2); border-radius: 14px; }
+@media (max-width: 400px) {
+  .cond-stats { grid-template-columns: 1fr 1fr 1fr; }
+  .cond-hero { grid-column: span 3; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .cond-hero small { margin: 0; }
+  .cond-hero .cond-delta { margin: 0 0 0 auto; }
+}
+
 /* instalar */
 .install-banner { display: flex; align-items: center; gap: 12px; }
 .install-banner .logo-mark { width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0; }
@@ -2173,32 +2219,179 @@ function renCard() {
     </form>` : ''}`;
 }
 
-function conductChart(days) {
-  const t = today();
+/* =========================================================
+   GRÁFICO DA CONDUTA — barras divergentes por dia (👍 para cima, 👎 para baixo)
+   + linha da média dos últimos 7 dias, na mesma escala (−1 a +1)
+   ========================================================= */
+let condRange = 30;
+const WDAY = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+function conductData(days, endOffset = 0) {
+  const t = addDays(today(), -endOffset);
   const pts = [];
-  let acc = 0, pos = 0, neg = 0;
   for (let i = days - 1; i >= 0; i--) {
-    const k = keyOf(addDays(t, -i));
-    const r = dayLog(k).rate || 0;
-    acc += r; if (r > 0) pos++; if (r < 0) neg++;
-    pts.push({ k, r, acc });
+    const d = addDays(t, -i), k = keyOf(d), L = dayLog(k);
+    // média móvel: só dos dias avaliados nos últimos 7 dias
+    let sum = 0, n = 0;
+    for (let j = 0; j < 7; j++) { const r = dayLog(keyOf(addDays(d, -j))).rate || 0; if (r) { sum += r; n++; } }
+    pts.push({ k, d, r: L.rate || 0, note: L.note || '', ma: n ? sum / n : null });
   }
-  const W = 300, H = 120, pad = 8;
-  const max = Math.max(1, ...pts.map(p => Math.abs(p.acc)));
-  const x = i => pad + i * (W - 2 * pad) / (days - 1);
-  const y = v => H / 2 - v * (H / 2 - pad) / max;
-  const bw = (W - 2 * pad) / days * 0.6;
-  const bars = pts.map((p, i) => p.r ? `<rect x="${x(i) - bw / 2}" y="${p.r > 0 ? H / 2 - 14 : H / 2}" width="${bw}" height="14" rx="2" fill="${p.r > 0 ? 'rgba(52,228,180,.28)' : 'rgba(255,107,107,.35)'}"/>` : '').join('');
-  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.acc).toFixed(1)}`).join(' ');
-  const last = pts[pts.length - 1];
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
-      <line x1="${pad}" x2="${W - pad}" y1="${H / 2}" y2="${H / 2}" stroke="var(--border)" stroke-dasharray="3 4"/>
-      ${bars}
-      <path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
-      <circle cx="${x(days - 1)}" cy="${y(last.acc)}" r="4" fill="var(--accent)"/>
-    </svg>
-    <div class="chart-legend"><span>${days} dias atrás</span><span>👍 ${pos} · 👎 ${neg} · saldo ${acc > 0 ? '+' : ''}${acc}</span><span>hoje</span></div>`;
+  return pts;
 }
+function conductStats(pts) {
+  const pos = pts.filter(p => p.r > 0).length, neg = pts.filter(p => p.r < 0).length, rated = pos + neg;
+  return { pos, neg, rated, pct: rated ? Math.round(pos / rated * 100) : null };
+}
+function positiveStreak() {
+  let d = today();
+  if (!(dayLog(keyOf(d)).rate > 0)) d = addDays(d, -1);
+  let n = 0;
+  while (dayLog(keyOf(d)).rate > 0 && n < 3650) { n++; d = addDays(d, -1); }
+  return n;
+}
+function conductCardHTML() {
+  const pts = conductData(condRange);
+  const st = conductStats(pts);
+  const prev = conductStats(conductData(condRange, condRange));
+  const diff = st.pct != null && prev.pct != null ? st.pct - prev.pct : null;
+  const ps = positiveStreak();
+  return `<div class="cond">
+    <div class="cond-head">
+      <div class="card-title" style="font-size:15px">Gráfico da conduta</div>
+      <div class="seg mini" role="tablist" aria-label="Período">${[7, 30, 90].map(n =>
+        `<button class="${n === condRange ? 'active' : ''}" data-cond-range="${n}" role="tab" aria-selected="${n === condRange}">${n}D</button>`).join('')}</div>
+    </div>
+    <div class="cond-stats">
+      <div class="cond-hero">
+        <b>${st.pct == null ? '—' : st.pct + '%'}</b>
+        <small>dias positivos</small>
+        ${diff != null ? `<span class="cond-delta ${diff > 0 ? 'up' : diff < 0 ? 'down' : ''}">${diff > 0 ? '▲' : diff < 0 ? '▼' : '='} ${Math.abs(diff)} pts vs ${condRange} dias antes</span>` : ''}
+      </div>
+      <div class="cond-mini"><b>${st.pos}</b><small><i class="dot pos"></i>positivos</small></div>
+      <div class="cond-mini"><b>${st.neg}</b><small><i class="dot neg"></i>negativos</small></div>
+      <div class="cond-mini"><b>${ps}</b><small>🔥 seguidos</small></div>
+    </div>
+    ${st.rated ? `
+    <div class="cond-chart" id="cond-chart" role="img" aria-label="${st.pos} dias positivos e ${st.neg} negativos nos últimos ${condRange} dias"></div>
+    <div class="cond-legend">
+      <span><i class="sw pos"></i>Positivo</span><span><i class="sw neg"></i>Negativo</span><span><i class="sw line"></i><span id="cond-line-label">${condRange >= 90 ? 'Saldo da semana (dias)' : 'Média 7 dias'}</span></span>
+      <span class="muted">${condRange - st.rated} sem avaliação</span>
+    </div>` : `<div class="cond-empty">Avalie seus dias com 👍 ou 👎 e o gráfico aparece aqui.</div>`}
+  </div>`;
+}
+function conductCols() {
+  const pts = conductData(condRange);
+  const fmt = d => `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  const dayName = d => { const t = `${WDAY[d.getDay()]}, ${d.getDate()} de ${MONTHS[d.getMonth()]}`; return t[0].toUpperCase() + t.slice(1); };
+  if (condRange < 90) {
+    return pts.map((p, i) => ({
+      up: p.r > 0 ? 1 : 0, down: p.r < 0 ? 1 : 0, ma: p.ma,
+      tick: condRange <= 7 ? (i === pts.length - 1 ? 'hoje' : WDAY[p.d.getDay()]) : null, tickDate: fmt(p.d),
+      tip: `<b>${dayName(p.d)}</b>${p.r > 0 ? '<span class="pill pos">👍 Positivo</span>' : p.r < 0 ? '<span class="pill neg">👎 Negativo</span>' : '<span class="pill">Sem avaliação</span>'}
+        ${p.ma != null ? `<small>Média 7 dias: ${p.ma > 0 ? '+' : ''}${fmtNum(p.ma, 2)}</small>` : ''}
+        ${p.note ? `<em>“${esc(p.note.length > 90 ? p.note.slice(0, 90) + '…' : p.note)}”</em>` : ''}`,
+      below: p.r < 0,
+    }));
+  }
+  // 90 dias: uma barra por semana (positivos para cima, negativos para baixo)
+  const cols = [];
+  for (let end = pts.length; end > 0; end -= 7) {
+    const wk = pts.slice(Math.max(0, end - 7), end);
+    const pos = wk.filter(p => p.r > 0).length, neg = wk.filter(p => p.r < 0).length, rated = pos + neg;
+    const net = pos - neg; // saldo em dias, na mesma escala das barras (0 a 7)
+    cols.unshift({
+      up: pos / 7, down: neg / 7, ma: rated ? net / 7 : null, tickDate: fmt(wk[0].d),
+      tip: `<b>${wk[0].d.getDate()} de ${MONTHS[wk[0].d.getMonth()]} a ${wk[wk.length - 1].d.getDate()} de ${MONTHS[wk[wk.length - 1].d.getMonth()]}</b>
+        <span style="display:flex;gap:6px"><span class="pill pos">👍 ${pos}</span><span class="pill neg">👎 ${neg}</span>${wk.length - rated ? `<span class="pill">${wk.length - rated} sem</span>` : ''}</span>
+        ${rated ? `<small>Saldo: ${net > 0 ? '+' : ''}${net} ${Math.abs(net) === 1 ? 'dia' : 'dias'} (${pos} − ${neg})</small>` : ''}`,
+      below: neg > pos,
+    });
+  }
+  return cols;
+}
+function drawConduct() {
+  const box = document.getElementById('cond-chart');
+  if (!box) return;
+  const cols = conductCols();
+  const weekly = condRange >= 90;
+  const W = Math.max(260, box.clientWidth || 320), H = 176;
+  const padL = 30, padR = 6, top = 10, bottom = 26;
+  const pw = W - padL - padR, ph = H - top - bottom, mid = top + ph / 2, amp = ph / 2 - 3;
+  const n = cols.length, slot = pw / n;
+  const gap = n <= 14 ? Math.min(14, slot * .32) : Math.max(2, slot * .28);
+  const bw = Math.max(2, slot - gap);
+  const x0 = i => padL + i * slot + (slot - bw) / 2;
+  const cx = i => padL + i * slot + slot / 2;
+  const y = v => mid - v * amp;
+  // barra arredondada só na ponta longe da linha do zero
+  const bar = (x, h, up) => {
+    const r = Math.min(4, bw / 2, h), yb = mid;
+    if (h <= 0.5) return '';
+    return up
+      ? `M${x},${yb} V${yb - h + r} Q${x},${yb - h} ${x + r},${yb - h} H${x + bw - r} Q${x + bw},${yb - h} ${x + bw},${yb - h + r} V${yb} Z`
+      : `M${x},${yb} V${yb + h - r} Q${x},${yb + h} ${x + r},${yb + h} H${x + bw - r} Q${x + bw},${yb + h} ${x + bw},${yb + h - r} V${yb} Z`;
+  };
+  let bars = '', dots = '';
+  cols.forEach((c, i) => {
+    if (c.up) bars += `<path d="${bar(x0(i), c.up * amp, true)}" class="b-pos"/>`;
+    if (c.down) bars += `<path d="${bar(x0(i), c.down * amp, false)}" class="b-neg"/>`;
+    if (!c.up && !c.down) dots += `<circle cx="${cx(i)}" cy="${mid}" r="${Math.min(2, bw / 2)}" class="b-none"/>`;
+  });
+  let line = '', pen = false;
+  cols.forEach((c, i) => {
+    if (c.ma == null) { pen = false; return; }
+    line += `${pen ? 'L' : 'M'}${cx(i).toFixed(1)},${y(c.ma).toFixed(1)} `; pen = true;
+  });
+  const lastI = cols.map(c => c.ma != null).lastIndexOf(true);
+  const ticks = cols[0].tick != null ? cols.map((c, i) => [i, c.tick]) : [[0, cols[0].tickDate], [Math.floor((n - 1) / 2), cols[Math.floor((n - 1) / 2)].tickDate], [n - 1, weekly ? 'esta semana' : 'hoje']];
+  const every = cols[0].tick != null;
+  const xt = ticks.map(([i, t], j) => {
+    const anchor = every ? 'middle' : j === 0 ? 'start' : j === ticks.length - 1 ? 'end' : 'middle';
+    const xx = every ? cx(i) : j === 0 ? padL : j === ticks.length - 1 ? W - padR : cx(i);
+    return `<text x="${xx}" y="${H - 8}" text-anchor="${anchor}" class="ax">${t}</text>`;
+  }).join('');
+  box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+      <line x1="${padL}" x2="${W - padR}" y1="${y(1)}" y2="${y(1)}" class="grid"/>
+      <line x1="${padL}" x2="${W - padR}" y1="${y(-1)}" y2="${y(-1)}" class="grid"/>
+      <line x1="${padL}" x2="${W - padR}" y1="${y(.5)}" y2="${y(.5)}" class="grid faint"/>
+      <line x1="${padL}" x2="${W - padR}" y1="${y(-.5)}" y2="${y(-.5)}" class="grid faint"/>
+      <text x="${padL - 8}" y="${y(1) + 4}" text-anchor="end" class="ax">${weekly ? '+7' : '👍'}</text>
+      <text x="${padL - 8}" y="${mid + 4}" text-anchor="end" class="ax">0</text>
+      <text x="${padL - 8}" y="${y(-1) + 4}" text-anchor="end" class="ax">${weekly ? '−7' : '👎'}</text>
+      <rect class="hover-col" id="cond-hover" x="0" y="${top - 4}" width="${slot}" height="${ph + 8}" rx="6" opacity="0"/>
+      ${bars}
+      <line x1="${padL}" x2="${W - padR}" y1="${mid}" y2="${mid}" class="zero"/>
+      ${dots}
+      ${line ? `<path d="${line}" class="ma"/>` : ''}
+      ${lastI >= 0 ? `<circle cx="${cx(lastI)}" cy="${y(cols[lastI].ma)}" r="4.5" class="ma-end"/>` : ''}
+      ${xt}
+    </svg>
+    <div class="cond-tip hidden" id="cond-tip"></div>`;
+  const lg = document.getElementById('cond-line-label');
+  if (lg) lg.textContent = weekly ? 'Saldo da semana (dias)' : 'Média 7 dias';
+
+  // detalhes ao passar o dedo/mouse
+  const svg = box.querySelector('svg'), tip = box.querySelector('#cond-tip'), hl = box.querySelector('#cond-hover');
+  const show = ev => {
+    const r = svg.getBoundingClientRect();
+    const i = Math.max(0, Math.min(n - 1, Math.floor((ev.clientX - r.left - padL) / slot)));
+    const c = cols[i];
+    hl.setAttribute('x', padL + i * slot); hl.setAttribute('opacity', '1');
+    tip.innerHTML = c.tip;
+    tip.classList.remove('hidden');
+    tip.style.left = Math.min(Math.max(cx(i) - tip.offsetWidth / 2, 0), W - tip.offsetWidth) + 'px';
+    tip.style.top = (c.below ? 6 : H - tip.offsetHeight - 30) + 'px';
+  };
+  const hide = () => { tip.classList.add('hidden'); hl.setAttribute('opacity', '0'); };
+  svg.addEventListener('pointermove', show);
+  svg.addEventListener('pointerdown', show);
+  svg.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hide(); });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-cond-range]');
+  if (b) { condRange = +b.dataset.condRange; const box = document.getElementById('cond-wrap'); if (box) { box.innerHTML = conductCardHTML(); drawConduct(); } return; }
+  // tocar fora do gráfico esconde o detalhe
+  if (!e.target.closest('#cond-chart')) { const t = document.getElementById('cond-tip'); if (t) t.classList.add('hidden'); const h = document.getElementById('cond-hover'); if (h) h.setAttribute('opacity', '0'); }
+});
 
 function rateCard() {
   const L = dayLog(todayKey());
@@ -2208,10 +2401,7 @@ function rateCard() {
       <button class="neg ${L.rate < 0 ? 'on' : ''}" data-rt-rate="-1"><span>👎</span>Dia negativo</button>
     </div>
     <textarea class="input" id="rt-note" placeholder="O que deu certo? O que melhorar amanhã?" maxlength="500">${esc(L.note || '')}</textarea>
-    <div class="chart-box">
-      <div class="card-title" style="font-size:14px;margin-bottom:6px">Gráfico da conduta</div>
-      ${conductChart(30)}
-    </div>`;
+    <div id="cond-wrap">${conductCardHTML()}</div>`;
 }
 
 function renderRoutine() {
@@ -2226,7 +2416,7 @@ function renderRoutine() {
   $('#rt-night').innerHTML = ritualCard('night', '🌙 Ritual noturno');
   $('#rt-blocks').innerHTML = blocksCard();
   $('#rt-ren').innerHTML = renCard();
-  if (!keepNote) $('#rt-rate').innerHTML = rateCard();
+  if (!keepNote) { $('#rt-rate').innerHTML = rateCard(); drawConduct(); }
 }
 
 function renderHomeRoutine() {
@@ -2261,7 +2451,7 @@ document.addEventListener('click', e => {
     const v = +d.rtRate;
     L.rate = L.rate === v ? 0 : v;
     touchDay(tk);
-    $('#rt-rate').innerHTML = rateCard();
+    $('#rt-rate').innerHTML = rateCard(); drawConduct();
   } else if (d.rtEdit) {
     rtEdit[d.rtEdit] = !rtEdit[d.rtEdit];
     renderRoutine(); return;
