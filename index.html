@@ -626,6 +626,12 @@ body.is-dragging, body.is-dragging * { user-select: none; -webkit-user-select: n
 .rd-result .t { font-weight: 600; font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .rd-result .s { font-size: 12px; color: var(--muted); }
 .rd-confirm, .rd-detail { display: flex; gap: 14px; align-items: flex-start; }
+.rd-cv-row { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 4px; }
+.rd-cv { flex-shrink: 0; width: 52px; height: 78px; padding: 0; border-radius: 6px; overflow: hidden; border: 2px solid transparent; background: var(--surface-2); cursor: pointer; }
+.rd-cv img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rd-cv.on { border-color: var(--accent); }
+.rd-cv.add { border: 1.5px dashed var(--line, rgba(255,255,255,.18)); color: var(--muted, #9aa); font-size: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.rd-cv.add small { font-size: 10px; }
 .rd-confirm .grow, .rd-detail .grow { flex: 1; min-width: 0; }
 .rd-stars { display: flex; gap: 2px; margin: 10px 0 4px; }
 .rd-stars button { font-size: 26px; line-height: 1; color: #39423f; padding: 0 2px; transition: transform .12s, color .15s; }
@@ -4048,40 +4054,67 @@ function niceCase(t) {
   t = String(t || '').trim();
   if (!t || t !== t.toUpperCase() || !/[A-ZÀ-Ú]/.test(t)) return t;
   const small = ['de', 'da', 'do', 'das', 'dos', 'e', 'a', 'o', 'as', 'os', 'em', 'na', 'no', 'para', 'com', 'por', 'um', 'uma'];
-  return t.toLowerCase().split(' ').map((w, i) => i && small.includes(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+  return t.toLowerCase().split(' ').map((w, i) => i && small.includes(w) ? w : w.replace(/(^|-)(\S)/g, (m, a, c) => a + c.toUpperCase())).join(' ');
 }
-async function rdLookupIsbn(isbn) {
-  const out = { isbn, title: '', author: '', publisher: '', year: '', pages: 0, cover: '' };
-  const fill = o => { for (const k in o) if (o[k] && !out[k]) out[k] = o[k]; };
-  const https = u => (u || '').replace('http://', 'https://').replace('&edge=curl', '');
-  // 1) BrasilAPI: junta CBL, Mercado Editorial, Open Library e Google Books
+function isbn13to10(d) {
+  if (!/^978\d{10}$/.test(d)) return '';
+  const b = d.slice(3, 12); let s = 0; for (let i = 0; i < 9; i++) s += +b[i] * (10 - i);
+  const c = (11 - s % 11) % 11; return b + (c === 10 ? 'X' : c);
+}
+// carrega a imagem de verdade: descarta 404 e o "pixel vazio" que a Amazon devolve quando não tem capa
+function rdImgOk(url) {
+  return new Promise(res => {
+    if (!url) return res(false);
+    const im = new Image(); let done = false;
+    const end = v => { if (!done) { done = true; res(v); } };
+    im.onload = () => end(im.naturalWidth > 40 && im.naturalHeight > 40);
+    im.onerror = () => end(false);
+    setTimeout(() => end(false), 8000);
+    im.src = url;
+  });
+}
+async function rdJson(url) {
   try {
-    const r = await fetch(`https://brasilapi.com.br/api/isbn/v1/${isbn}`);
-    if (r.ok) {
-      const j = await r.json();
-      fill({ title: niceCase(j.title) + (j.subtitle ? `: ${niceCase(j.subtitle)}` : ''), author: (j.authors || []).map(niceCase).join(', '),
-        publisher: niceCase(j.publisher), year: j.year ? String(j.year) : '', pages: j.page_count || 0, cover: https(j.cover_url) });
-    }
-  } catch (e) {}
-  // 2) Google Livros para completar (capa, páginas…)
-  if (!out.title || !out.cover || !out.pages || !out.publisher) {
-    try {
-      const r = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`);
-      const v = ((await r.json()).items || [])[0];
-      if (v) { const i = v.volumeInfo || {}; fill({ title: i.title, author: (i.authors || []).join(', '), publisher: i.publisher,
-        year: (i.publishedDate || '').slice(0, 4), pages: i.pageCount || 0, cover: i.imageLinks ? https(i.imageLinks.thumbnail || i.imageLinks.smallThumbnail) : '' }); }
-    } catch (e) {}
-  }
-  // 3) Open Library por último
-  if (!out.title || !out.cover) {
-    try {
-      const r = await fetch(`https://openlibrary.org/search.json?isbn=${isbn}&fields=title,author_name,publisher,first_publish_year,number_of_pages_median,cover_i`);
-      const d = ((await r.json()).docs || [])[0];
-      if (d) fill({ title: d.title, author: (d.author_name || []).slice(0, 2).join(', '), publisher: (d.publisher || [])[0],
-        year: d.first_publish_year ? String(d.first_publish_year) : '', pages: d.number_of_pages_median || 0,
-        cover: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '' });
-    } catch (e) {}
-  }
+    const r = await fetch(url, typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? { signal: AbortSignal.timeout(9000) } : {});
+    return r.ok ? await r.json() : null;
+  } catch (e) { return null; }
+}
+// Busca SÓ a edição exata do ISBN. Ordem de confiança:
+// CBL (registro oficial do ISBN no Brasil) > Mercado Editorial > Open Library (edição) > Google Livros (só se o ISBN bater)
+async function rdLookupIsbn(isbn) {
+  const i10 = isbn13to10(isbn);
+  const https = u => (u || '').replace('http://', 'https://').replace('&edge=curl', '');
+  const [cbl, me, ol, gb] = await Promise.all([
+    rdJson(`https://brasilapi.com.br/api/isbn/v1/${isbn}?providers=cbl`),
+    rdJson(`https://brasilapi.com.br/api/isbn/v1/${isbn}?providers=mercado-editorial`),
+    rdJson(`https://openlibrary.org/isbn/${isbn}.json`),
+    rdJson(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}&country=BR`),
+  ]);
+  // Google às vezes devolve um livro "parecido": só vale se o ISBN estiver na lista dele
+  const gv = ((gb && gb.items) || []).map(v => v.volumeInfo || {}).find(v =>
+    (v.industryIdentifiers || []).some(x => { const id = String(x.identifier || '').replace(/[^\dX]/gi, ''); return id === isbn || (i10 && id === i10); }));
+  const src = [];
+  for (const j of [cbl, me]) if (j && j.title) src.push({
+    title: niceCase(j.title) + (j.subtitle ? `: ${niceCase(j.subtitle)}` : ''), author: (j.authors || []).map(niceCase).join(', '),
+    publisher: niceCase(j.publisher), year: j.year ? String(j.year) : '', pages: j.page_count || 0, cover: https(j.cover_url) });
+  if (ol && ol.title) src.push({ title: ol.title + (ol.subtitle ? `: ${ol.subtitle}` : ''), author: '', publisher: (ol.publishers || [])[0] || '',
+    year: ((ol.publish_date || '').match(/\d{4}/) || [''])[0], pages: ol.number_of_pages || 0,
+    cover: (ol.covers || []).find(c => c > 0) ? `https://covers.openlibrary.org/b/id/${ol.covers.find(c => c > 0)}-L.jpg` : '' });
+  if (gv) src.push({ title: gv.title + (gv.subtitle ? `: ${gv.subtitle}` : ''), author: (gv.authors || []).join(', '), publisher: gv.publisher || '',
+    year: (gv.publishedDate || '').slice(0, 4), pages: gv.pageCount || 0,
+    cover: gv.imageLinks ? https(gv.imageLinks.thumbnail || gv.imageLinks.smallThumbnail) : '' });
+  const out = { isbn, title: '', author: '', publisher: '', year: '', pages: 0, cover: '', covers: [] };
+  for (const o of src) for (const k of ['title', 'author', 'publisher', 'year', 'pages']) if (o[k] && !out[k]) out[k] = o[k];
+  // capas candidatas, todas pelo ISBN desta edição
+  const cands = [...new Set([
+    src[0] && src[0].cover, me && me.cover_url && https(me.cover_url),
+    i10 ? `https://m.media-amazon.com/images/P/${i10}.01.L.jpg` : '',
+    ...src.map(o => o.cover),
+    `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false`,
+  ].filter(Boolean))];
+  const ok = await Promise.all(cands.map(rdImgOk));
+  out.covers = cands.filter((c, i) => ok[i]).slice(0, 4);
+  out.cover = out.covers[0] || '';
   return out.title ? out : null;
 }
 
@@ -4214,23 +4247,82 @@ function rdAddSheet(prefill) {
     $('#rd-scan').onclick = () => { clearTimeout(timer); rdScanSheet(); };
   });
 }
-function rdConfirmSheet(b) {
+// foto da capa tirada pelo próprio usuário: reduz para ~300px para não pesar na nuvem
+function rdShrinkPhoto(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const sc = Math.min(1, 360 / im.naturalHeight), c = document.createElement('canvas');
+      c.width = Math.round(im.naturalWidth * sc); c.height = Math.round(im.naturalHeight * sc);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.78));
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(); };
+    im.src = url;
+  });
+}
+function rdConfirmSheet(b) { rdBookForm(b, null); }
+function rdEditSheet(id) { const b = rdBook(id); if (b) rdBookForm(b, id); }
+// mesmo formulário para adicionar e para editar (editId = livro que já está na estante)
+function rdBookForm(b, editId) {
   let status = rdShelf === 'abandonado' ? 'quero' : rdShelf;
-  openSheet(`<h3>Adicionar à estante</h3>
-    <div class="rd-confirm">${rdCover(b, 'md')}<div class="grow">
+  let cover = b.cover || '';
+  let covers = [...new Set([cover, ...(b.covers || [])].filter(Boolean))];
+  const coverHTML = () => rdCover({ title: $('#rd-title') ? $('#rd-title').value : b.title, cover }, 'md');
+  const pickHTML = () => `${covers.map((c, i) => `<button type="button" class="rd-cv ${c === cover ? 'on' : ''}" data-cv="${i}" aria-label="Capa ${i + 1}"><img src="${esc(c)}" alt=""></button>`).join('')}
+      <button type="button" class="rd-cv add" id="rd-cv-photo" aria-label="Tirar foto da capa">📷<small>Foto</small></button>
+      ${cover ? '<button type="button" class="rd-cv add" id="rd-cv-none" aria-label="Sem capa">✕<small>Sem</small></button>' : ''}`;
+  openSheet(`<h3>${editId ? 'Editar livro' : 'Adicionar à estante'}</h3>
+    <div class="rd-confirm"><div id="rd-cv-main">${rdCover(b, 'md')}</div><div class="grow">
       <input class="input" id="rd-title" value="${esc(b.title)}" placeholder="Título" maxlength="120">
-      <input class="input" id="rd-author" value="${esc(b.author)}" placeholder="Autor" maxlength="80" style="margin-top:8px">
+      <input class="input" id="rd-author" value="${esc(b.author || '')}" placeholder="Autor" maxlength="80" style="margin-top:8px">
       <input class="input" id="rd-publisher" value="${esc(b.publisher || '')}" placeholder="Editora" maxlength="80" style="margin-top:8px">
       <div style="display:flex;gap:8px;margin-top:8px">
-        <input class="input" id="rd-pages" inputmode="numeric" value="${b.pages || ''}" placeholder="Páginas">
-        <input class="input" id="rd-year" inputmode="numeric" value="${esc(b.year || '')}" placeholder="Ano" maxlength="4" style="width:84px;flex-shrink:0">
+        <input class="input" id="rd-pages" inputmode="numeric" value="${b.pages || ''}" placeholder="Páginas" aria-label="Páginas">
+        <input class="input" id="rd-year" inputmode="numeric" value="${esc(b.year || '')}" placeholder="Ano" maxlength="4" style="width:84px;flex-shrink:0" aria-label="Ano">
       </div>
-      ${b.isbn ? `<div class="card-sub" style="margin-top:8px">ISBN ${esc(b.isbn)}</div>` : ''}
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <input class="input" id="rd-isbn" inputmode="numeric" value="${esc(b.isbn || '')}" placeholder="ISBN" maxlength="17" aria-label="ISBN">
+        <button type="button" class="btn sm" id="rd-refetch" style="width:auto;flex-shrink:0">🔄 Buscar</button>
+      </div>
     </div></div>
-    <div class="field" style="margin-top:14px"><label>Onde colocar</label>
-      <div class="pose-pick" style="grid-template-columns:repeat(3,1fr)">${RD_STATUS.slice(0, 3).map(s => `<button type="button" class="${s.k === status ? 'on' : ''}" data-st="${s.k}">${s.l === 'Lidos' ? 'Lido' : s.l}</button>`).join('')}</div>
+    <div class="field" style="margin-top:14px"><label>Capa <span class="card-sub" style="font-weight:400">· toque na certa</span></label>
+      <div class="rd-cv-row" id="rd-cv-row">${pickHTML()}</div>
+      <input type="file" id="rd-cv-file" accept="image/*" capture="environment" hidden>
     </div>
-    <button class="btn primary" id="rd-save">Adicionar</button>`, () => {
+    ${editId ? '' : `<div class="field"><label>Onde colocar</label>
+      <div class="pose-pick" style="grid-template-columns:repeat(3,1fr)">${RD_STATUS.slice(0, 3).map(s => `<button type="button" class="${s.k === status ? 'on' : ''}" data-st="${s.k}">${s.l === 'Lidos' ? 'Lido' : s.l}</button>`).join('')}</div>
+    </div>`}
+    <button class="btn primary" id="rd-save">${editId ? 'Salvar' : 'Adicionar'}</button>`, () => {
+    const paint = () => {
+      $('#rd-cv-main').innerHTML = coverHTML();
+      $('#rd-cv-row').innerHTML = pickHTML();
+      $('#rd-cv-row').querySelectorAll('[data-cv]').forEach(x => x.onclick = () => { cover = covers[+x.dataset.cv]; paint(); });
+      $('#rd-cv-photo').onclick = () => $('#rd-cv-file').click();
+      const none = $('#rd-cv-none'); if (none) none.onclick = () => { cover = ''; paint(); };
+    };
+    paint();
+    $('#rd-cv-file').onchange = async e => {
+      const f = e.target.files && e.target.files[0]; e.target.value = '';
+      if (!f) return;
+      try { cover = await rdShrinkPhoto(f); covers = [cover, ...covers.filter(c => !c.startsWith('data:'))]; paint(); }
+      catch (err) { toast('Não consegui abrir essa foto'); }
+    };
+    $('#rd-refetch').onclick = async () => {
+      const isbn = cleanIsbn($('#rd-isbn').value);
+      if (!isbn) { toast('ISBN inválido: confira os 13 números'); return; }
+      const btn = $('#rd-refetch'); btn.disabled = true; btn.textContent = 'Buscando…';
+      const r = await rdLookupIsbn(isbn);
+      if (!$('#rd-refetch')) return;
+      btn.disabled = false; btn.textContent = '🔄 Buscar';
+      if (!r) { toast('Não achei essa edição'); return; }
+      const set = (id, v) => { if (v) $(id).value = v; };
+      set('#rd-title', r.title); set('#rd-author', r.author); set('#rd-publisher', r.publisher); set('#rd-pages', r.pages || ''); set('#rd-year', r.year);
+      $('#rd-isbn').value = isbn;
+      covers = [...new Set([...r.covers, ...covers])];
+      if (r.cover) cover = r.cover;
+      paint(); toast(r.covers.length > 1 ? 'Dados atualizados · escolha a capa certa' : 'Dados atualizados');
+    };
     document.querySelectorAll('#sheet [data-st]').forEach(x => x.onclick = () => {
       status = x.dataset.st;
       document.querySelectorAll('#sheet [data-st]').forEach(y => y.classList.toggle('on', y === x));
@@ -4239,9 +4331,18 @@ function rdConfirmSheet(b) {
       const title = $('#rd-title').value.trim();
       if (!title) { toast('Coloque o título'); return; }
       const pages = Math.max(0, Math.round(parseNum($('#rd-pages').value)));
-      const nb = { id: uid(), u: stamp(), title, author: $('#rd-author').value.trim(), pages, page: status === 'lido' ? pages : 0,
-        publisher: $('#rd-publisher').value.trim(), year: $('#rd-year').value.trim(), isbn: b.isbn || '',
-        cover: b.cover || '', status, added: todayKey(), started: status === 'lendo' ? todayKey() : '', finished: status === 'lido' ? todayKey() : '', rating: 0, note: '' };
+      const data = { title, author: $('#rd-author').value.trim(), pages, publisher: $('#rd-publisher').value.trim(),
+        year: $('#rd-year').value.trim(), isbn: cleanIsbn($('#rd-isbn').value) || $('#rd-isbn').value.trim(), cover };
+      if (editId) {
+        const eb = rdBook(editId); if (!eb) return closeSheet();
+        Object.assign(eb, data);
+        if (eb.pages && (eb.page || 0) > eb.pages) eb.page = eb.pages;
+        if (eb.status === 'lido' && eb.pages) eb.page = eb.pages;
+        touch(eb); save(); render(); toast('Livro atualizado'); rdBookSheet(editId);
+        return;
+      }
+      const nb = { id: uid(), u: stamp(), ...data, page: status === 'lido' ? pages : 0,
+        status, added: todayKey(), started: status === 'lendo' ? todayKey() : '', finished: status === 'lido' ? todayKey() : '', rating: 0, note: '' };
       state.reading.books.push(nb);
       rdShelf = status;
       save(); closeSheet(); render(); toast('Livro adicionado 📚');
@@ -4283,7 +4384,8 @@ function rdBookSheet(id, askRating) {
     </div>
     <div class="field"><label for="rd-note">Anotações</label><textarea class="input" id="rd-note" placeholder="Ideias, citações, o que achou…" maxlength="2000">${esc(b.note || '')}</textarea></div>
     ${ss.length ? `<div class="ex-group">Sessões</div>${ss.slice(0, 8).map(s => `<div class="rd-sess"><span>${niceDate(s.date)}</span><span>${s.dur ? fmtHM(s.dur) : 'só página'}</span><span>${s.to > s.from ? `+${s.to - s.from} pág.` : ''}</span></div>`).join('')}` : ''}
-    <button class="link-btn" id="rd-del" style="display:block;margin:18px auto 0;color:var(--red)">Tirar da estante</button>`, () => {
+    <button class="btn" id="rd-edit" style="margin-top:18px">✏️ Editar dados e capa</button>
+    <button class="link-btn" id="rd-del" style="display:block;margin:14px auto 0;color:var(--red)">Tirar da estante</button>`, () => {
     paintIcons($('#sheet-body'));
     document.querySelectorAll('#sheet [data-star]').forEach(x => x.onclick = () => {
       const n = +x.dataset.star; b.rating = b.rating === n ? 0 : n; touch(b); save();
@@ -4308,6 +4410,7 @@ function rdBookSheet(id, askRating) {
       save(); render(); toast(`Leitura de ${min} min salva`); rdBookSheet(id);
     };
     let nt; $('#rd-note').addEventListener('input', e => { b.note = e.target.value; touch(b); clearTimeout(nt); nt = setTimeout(save, 600); });
+    $('#rd-edit').onclick = () => rdEditSheet(id);
     $('#rd-del').onclick = () => {
       if (!confirm(`Tirar "${b.title}" da estante? As sessões de leitura dele também saem.`)) return;
       tomb(b.id); state.reading.sessions.filter(s => s.bookId === b.id).forEach(s => tomb(s.id));
