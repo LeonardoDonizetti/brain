@@ -646,6 +646,10 @@ body.is-dragging, body.is-dragging * { user-select: none; -webkit-user-select: n
 .rd-cv.on { border-color: var(--accent); }
 .rd-cv.add { border: 1.5px dashed var(--line, rgba(255,255,255,.18)); color: var(--muted, #9aa); font-size: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
 .rd-cv.add small { font-size: 10px; }
+.rd-cover-edit { position: relative; width: 96px; cursor: pointer; flex-shrink: 0; border-radius: 8px; }
+.rd-cover-edit .rd-cover { width: 96px; }
+.rd-cover-edit > span:last-child { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); white-space: nowrap; font-size: 10.5px; font-weight: 600;
+  color: #fff; background: rgba(0,0,0,.62); padding: 3px 8px; border-radius: 99px; backdrop-filter: blur(4px); }
 .rd-confirm .grow, .rd-detail .grow { flex: 1; min-width: 0; }
 .rd-stars { display: flex; gap: 2px; margin: 10px 0 4px; }
 .rd-stars button { font-size: 26px; line-height: 1; color: #39423f; padding: 0 2px; transition: transform .12s, color .15s; }
@@ -4533,7 +4537,8 @@ function rdBookForm(b, editId) {
   let covers = [...new Set([cover, ...(b.covers || [])].filter(Boolean))];
   const coverHTML = () => rdCover({ title: $('#rd-title') ? $('#rd-title').value : b.title, cover }, 'md');
   const pickHTML = () => `${covers.map((c, i) => `<button type="button" class="rd-cv ${c === cover ? 'on' : ''}" data-cv="${i}" aria-label="Capa ${i + 1}"><img src="${esc(c)}" alt=""></button>`).join('')}
-      <button type="button" class="rd-cv add" id="rd-cv-photo" aria-label="Tirar foto da capa">📷<small>Foto</small></button>
+      <button type="button" class="rd-cv add" id="rd-cv-gal" aria-label="Escolher capa da galeria">🖼️<small>Galeria</small></button>
+      <button type="button" class="rd-cv add" id="rd-cv-photo" aria-label="Tirar foto da capa">📷<small>Câmera</small></button>
       ${cover ? '<button type="button" class="rd-cv add" id="rd-cv-none" aria-label="Sem capa">✕<small>Sem</small></button>' : ''}`;
   openSheet(`<h3>${editId ? 'Editar livro' : 'Adicionar à estante'}</h3>
     <div class="rd-confirm"><div id="rd-cv-main">${rdCover(b, 'md')}</div><div class="grow">
@@ -4552,6 +4557,7 @@ function rdBookForm(b, editId) {
     <div class="field" style="margin-top:14px"><label>Capa <span class="card-sub" style="font-weight:400">· toque na certa</span></label>
       <div class="rd-cv-row" id="rd-cv-row">${pickHTML()}</div>
       <input type="file" id="rd-cv-file" accept="image/*" capture="environment" hidden>
+      <input type="file" id="rd-cv-galfile" accept="image/*" hidden>
     </div>
     ${editId ? '' : `<div class="field"><label>Onde colocar</label>
       <div class="pose-pick" style="grid-template-columns:repeat(3,1fr)">${RD_STATUS.slice(0, 3).map(s => `<button type="button" class="${s.k === status ? 'on' : ''}" data-st="${s.k}">${s.l === 'Lidos' ? 'Lido' : s.l}</button>`).join('')}</div>
@@ -4562,10 +4568,11 @@ function rdBookForm(b, editId) {
       $('#rd-cv-row').innerHTML = pickHTML();
       $('#rd-cv-row').querySelectorAll('[data-cv]').forEach(x => x.onclick = () => { cover = covers[+x.dataset.cv]; paint(); });
       $('#rd-cv-photo').onclick = () => $('#rd-cv-file').click();
+      $('#rd-cv-gal').onclick = () => $('#rd-cv-galfile').click();
       const none = $('#rd-cv-none'); if (none) none.onclick = () => { cover = ''; paint(); };
     };
     paint();
-    $('#rd-cv-file').onchange = async e => {
+    $('#rd-cv-file').onchange = $('#rd-cv-galfile').onchange = async e => {
       const f = e.target.files && e.target.files[0]; e.target.value = '';
       if (!f) return;
       try { cover = await rdShrinkPhoto(f); covers = [cover, ...covers.filter(c => !c.startsWith('data:'))]; paint(); }
@@ -4620,7 +4627,7 @@ function rdBookSheet(id, askRating) {
   const total = ss.reduce((t, s) => t + (s.dur || 0), 0);
   const pct = b.pages ? Math.min(100, Math.round((b.page || 0) / b.pages * 100)) : 0;
   const f = rdForecast(b);
-  openSheet(`<div class="rd-detail">${rdCover(b, 'lg')}<div class="grow">
+  openSheet(`<div class="rd-detail"><div class="rd-cover-edit" id="rd-cover-edit" role="button" tabindex="0" aria-label="Trocar capa">${rdCover(b, 'lg')}<span>✏️ Trocar</span></div><div class="grow">
       <h3 style="margin:0 0 4px">${esc(b.title)}</h3>
       <div class="card-sub">${esc(b.author || '')}${b.pages ? ` · ${b.pages} páginas` : ''}</div>
       ${b.publisher || b.year || b.isbn ? `<div class="card-sub" style="margin-top:2px">${[b.publisher, b.year, b.isbn ? 'ISBN ' + b.isbn : ''].filter(Boolean).map(esc).join(' · ')}</div>` : ''}
@@ -4674,6 +4681,7 @@ function rdBookSheet(id, askRating) {
     };
     let nt; $('#rd-note').addEventListener('input', e => { b.note = e.target.value; touch(b); clearTimeout(nt); nt = setTimeout(save, 600); });
     $('#rd-edit').onclick = () => rdEditSheet(id);
+    $('#rd-cover-edit').onclick = () => rdEditSheet(id);
     $('#rd-del').onclick = () => {
       if (!confirm(`Tirar "${b.title}" da estante? As sessões de leitura dele também saem.`)) return;
       tomb(b.id); state.reading.sessions.filter(s => s.bookId === b.id).forEach(s => tomb(s.id));
